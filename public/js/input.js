@@ -71,28 +71,4 @@ export class Input {
     });
   }
 
-  // On-screen controls for touch devices.
-  attachTouch(root) {
-    const active = new Map(); // pointerId -> mask
-    const update = () => { let m = 0; for (const v of active.values()) m |= v; this.touchMask = m; };
-    const dpad = root.querySelector('[data-touch-dpad]');
-    const dpadMask = e => {
-      const r = dpad.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      let m = 0;
-      if (dx < -0.35) m |= BTN.LEFT; if (dx > 0.35) m |= BTN.RIGHT;
-      if (dy < -0.35) m |= BTN.UP; if (dy > 0.35) m |= BTN.DOWN;
-      return m;
-    };
-    dpad.addEventListener('pointerdown', e => { dpad.setPointerCapture(e.pointerId); active.set(e.pointerId, dpadMask(e)); update(); e.preventDefault(); });
-    dpad.addEventListener('pointermove', e => { if (active.has(e.pointerId)) { active.set(e.pointerId, dpadMask(e)); update(); } });
-    for (const b of root.querySelectorAll('[data-touch-btn]')) {
-      const mask = ACTION_MASK[b.dataset.touchBtn];
-      b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); active.set(e.pointerId, mask); b.classList.add('on'); update(); e.preventDefault(); });
-      const up = e => { active.delete(e.pointerId); b.classList.remove('on'); update(); };
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-    }
-    const end = e => { active.delete(e.pointerId); update(); };
-    dpad.addEventListener('pointerup', end); dpad.addEventListener('pointercancel', end);
-  }
 }

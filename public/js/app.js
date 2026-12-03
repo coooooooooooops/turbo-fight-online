@@ -1,4 +1,4 @@
-// Turbo app: screens, game loop, modes (Arcade, VS Local, VS Bot, VS Online, Bot vs Bot).
+// Turbo app: screens, game loop, modes (Arcade, VS Local, VS Bot, VS Online, Bot vs Bot), profile.
 import { TurboCore } from './core.js';
 import { BOOT, CHARACTERS } from './sf2t.js';
 import { Bot, DIFFICULTY } from './bot.js';
@@ -7,17 +7,34 @@ import { OnlineLink } from './transport.js';
 import { Input, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyLabel } from './input.js';
 import { AudioOut } from './audio.js';
 import { readRomFile, inspectRom, rememberRom, recallRom, forgetRom } from './romfile.js';
+import { Backdrop, ART, vsSplash } from './art.js';
+import { TouchPad } from './touch.js';
+import { NavPad } from './navpad.js';
+import { ProfileStore, MatchTracker, CloudSync, AVATAR_GLYPHS, AVATAR_COLORS, avatarSvg, charName } from './profile.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const FRAME_MS = 1000 / 60.0988;
 const PROTOCOL = 1;
+const LEVEL_DESC = [
+  'Slow to react and rarely blocks. Good for learning moves.',
+  'Blocks some attacks and throws the odd special.',
+  'Reacts quickly, anti-airs jump-ins and pressures you.',
+  'Blocks most things and punishes mistakes.',
+  'Near-instant reactions. Good luck.',
+];
 
 // ---------------------------------------------------------------- settings
 const settings = (() => {
-  const defaults = { volume: 0.7, scanlines: false, aspect: true, stats: true, touch: matchMedia('(pointer: coarse)').matches, keys: structuredClone(DEFAULT_KEYS), server: '', botLevel: 1, botLevel2: 2, botSide: 0 };
+  const defaults = {
+    volume: 0.7, scanlines: false, aspect: 'tv', smooth: false, stats: true, motion: false,
+    touch: 'auto', tstyle: 'glass', tsize: 1, topac: 0.55, haptics: true,
+    keys: structuredClone(DEFAULT_KEYS), server: '', botLevel: 1, botLevel2: 2, botSide: 0,
+  };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('turbo.settings') || '{}'); } catch {}
+  if (typeof saved.touch === 'boolean') saved.touch = saved.touch ? 'on' : 'off';
+  if (typeof saved.aspect === 'boolean') saved.aspect = saved.aspect ? 'tv' : 'pixel';
   return { ...defaults, ...saved };
 })();
 function saveSettings() { try { localStorage.setItem('turbo.settings', JSON.stringify(settings)); } catch {} }
@@ -25,43 +42,57 @@ function saveSettings() { try { localStorage.setItem('turbo.settings', JSON.stri
 const input = new Input(settings.keys);
 const audio = new AudioOut();
 audio.setVolume(settings.volume);
-let rom = null;
-let wasmBytes = null;
-let game = null;
-let link = null;
+const profile = new ProfileStore();
+let rom = null, wasmBytes = null, game = null, link = null, backdrop = null, touchpad = null;
+
+const coarse = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches;
+const touchEnabled = () => settings.touch === 'on' || (settings.touch === 'auto' && coarse());
 
 // ---------------------------------------------------------------- screens
+let current = null;
 function show(id) {
-  for (const s of $$('.screen')) s.hidden = s.id !== id;
-  input.enabled = id === 'screen-game';
+  for (const s of $$('.screen')) {
+    const on = s.id === id;
+    s.hidden = !on;
+    if (on && current !== id) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); }
+  }
+  current = id;
+  const inGame = id === 'screen-game';
+  document.body.classList.toggle('in-game', inGame);
+  input.enabled = inGame;
+  if (backdrop) inGame ? backdrop.pause() : backdrop.start();
+  if (id === 'screen-menu') renderProfileChip();
+  if (id === 'screen-profile') renderProfile();
+  window.scrollTo(0, 0);
 }
 function setStatus(text, kind = '') { const el = $('#online-status'); el.textContent = text; el.className = 'status ' + kind; }
 function toast(text, ms = 2500) { const t = $('#toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
+function bigPop(text) { const el = $('#round-pop'); el.textContent = text; el.hidden = false; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; clearTimeout(bigPop.t); bigPop.t = setTimeout(() => (el.hidden = true), 2100); }
 
 // ---------------------------------------------------------------- ROM
-async function acceptRom(info, remember) {
+async function acceptRom(info, remember, animate) {
   rom = info;
   if (remember) rememberRom(info.data);
   const chip = $('#rom-chip');
   chip.textContent = info.known || info.title || 'Unknown ROM';
   chip.classList.toggle('warn', !info.known);
-  chip.title = info.known ? 'Verified: ' + info.known : 'This ROM is not the verified Street Fighter II Turbo (USA) dump. The game may run, but the bot and online play are built for that version.';
+  chip.title = info.known ? 'Verified: ' + info.known : 'Not the verified Street Fighter II Turbo (USA) dump. The game may run, but the bot and online play are built for that version.';
+  if (animate) { $('#cart-art').classList.add('insert'); await new Promise(r => setTimeout(r, 800)); }
   const join = new URLSearchParams(location.search).get('join');
   if (join) { history.replaceState(null, '', location.pathname); openOnline(join); }
   else show('screen-menu');
 }
-
 async function handleRomFile(file) {
   const err = $('#rom-error'); err.hidden = true;
   try {
     const info = await readRomFile(file);
     if (!info.looksLikeSF2T && !info.known) throw new Error(`This doesn't look like Street Fighter II Turbo (internal title: "${info.title || 'none'}").`);
-    await acceptRom(info, $('#rom-remember').checked);
+    await acceptRom(info, $('#rom-remember').checked, true);
   } catch (e) { err.textContent = e.message; err.hidden = false; }
 }
-
 function setupRomScreen() {
   const drop = $('#rom-drop');
+  $('#cart-art').innerHTML = ART.cart;
   $('#rom-input').addEventListener('change', e => e.target.files[0] && handleRomFile(e.target.files[0]));
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
@@ -71,138 +102,145 @@ function setupRomScreen() {
 // ---------------------------------------------------------------- game runner
 class Game {
   constructor(o) {
-    this.mode = o.mode;            // arcade | local | bot | watch | online
-    this.bots = o.bots || [null, null];
-    this.sessionOpts = o.session || null;
-    this.session = null;
-    this.boot = o.boot || 'none';
-    this.localSides = o.localSides || [0];
-    this.running = false;
-    this.paused = false;
-    this.stalled = 0;
-    this.saved = null;
+    Object.assign(this, { mode: o.mode, bots: o.bots || [null, null], boot: o.boot || 'none', localSides: o.localSides || [0], title: o.title || '' });
+    this.sessionOpts = o.session || null; this.session = null;
+    this.running = false; this.paused = false; this.stalled = 0; this.saved = null;
+    const human = this.localSides.length === 1 ? this.localSides[0] : null;
+    const level = this.bots.find(Boolean)?.level ?? null;
+    this.tracker = this.mode === 'watch' ? null : new MatchTracker({
+      store: profile, mode: this.mode, side: this.mode === 'local' ? null : human, level,
+      onEvent: e => this.onMatchEvent(e, human),
+    });
   }
-
+  onMatchEvent(e, human) {
+    if (e.type !== 'match') return;
+    if (this.mode === 'local') bigPop(`Player ${e.winner + 1} wins ${e.score}`);
+    else if (human != null) bigPop(e.won ? `Victory ${e.score}` : `Defeat ${e.score}`);
+  }
   async start() {
     this.core = await TurboCore.create(wasmBytes);
     this.core.loadRom(rom.data);
     for (const [a, b] of BOOT[this.boot]) this.core.frame(a, b, false);
     if (this.sessionOpts) this.session = new RollbackSession({ ...this.sessionOpts, core: this.core });
-    this.canvas = $('#screen');
-    this.ctx2d = this.canvas.getContext('2d');
-    this.img = this.ctx2d.createImageData(256, 224);
+    this.canvas = $('#screen'); this.ctx2d = this.canvas.getContext('2d'); this.img = this.ctx2d.createImageData(256, 224);
+    this.draw();
+    $('#gb-title').textContent = this.title;
     show('screen-game');
     applyView();
     audio.clear();
-    this.running = true;
-    this.last = performance.now();
-    this.acc = 0;
+    this.running = true; this.last = performance.now(); this.acc = 0; this.playClock = performance.now();
     this.raf = requestAnimationFrame(t => this.loop(t));
   }
-
-  stop() { this.running = false; cancelAnimationFrame(this.raf); audio.clear(); }
-
+  stop() {
+    this.running = false; cancelAnimationFrame(this.raf); audio.clear();
+    profile.addPlayTime(performance.now() - this.playClock);
+    if (touchpad) touchpad.release();
+  }
   loop(now) {
     if (!this.running) return;
     this.raf = requestAnimationFrame(t => this.loop(t));
     if (this.paused && !this.session) { this.last = now; return; }
-    this.acc += Math.min(now - this.last, 250);
-    this.last = now;
+    this.acc += Math.min(now - this.last, 250); this.last = now;
     let steps = 0;
     while (this.acc >= FRAME_MS && steps < 4) {
       const lastStep = this.acc < FRAME_MS * 2 || steps === 3;
-      if (this.session ? this.netTick(lastStep) : this.tick(lastStep)) { this.acc -= FRAME_MS; steps++; }
-      else break;
+      if (this.session ? this.netTick(lastStep) : this.tick(lastStep)) { this.acc -= FRAME_MS; steps++; } else break;
     }
-    if (this.acc > FRAME_MS * 8) this.acc = FRAME_MS; // don't spiral after a hitch
+    if (this.acc > FRAME_MS * 8) this.acc = FRAME_MS;
     if (steps) this.draw();
     this.hud();
   }
-
   padFor(side) {
     if (this.bots[side]) return this.bots[side].step(this.core);
-    if (!this.localSides.includes(side)) return 0;
+    if (!this.localSides.includes(side) || this.paused) return 0;
     return input.read(side, this.localSides.length === 1);
   }
-
   tick(render) {
-    const p0 = this.padFor(0), p1 = this.padFor(1);
-    this.core.frame(p0, p1, render);
+    this.core.frame(this.padFor(0), this.padFor(1), render);
     audio.push(this.core.audio());
+    if (this.tracker) this.tracker.update(this.core);
     return true;
   }
-
   netTick(render) {
     const s = this.session;
-    if (s.shouldWait()) return true; // consume this tick without advancing: lets the peer catch up
+    if (s.shouldWait()) return true;
     s.setLocalInput(this.paused ? 0 : input.read(0, true));
     if (!s.advance(render)) { this.stalled++; return false; }
     this.stalled = 0;
     audio.push(this.core.audio());
+    if (this.tracker) this.tracker.update(this.core);
     return true;
   }
-
-  draw() {
-    this.img.data.set(this.core.framebuffer());
-    this.ctx2d.putImageData(this.img, 0, 0);
-  }
-
+  draw() { this.img.data.set(this.core.framebuffer()); this.ctx2d.putImageData(this.img, 0, 0); }
   hud() {
     const el = $('#hud');
     if (this.session && settings.stats) {
       const s = this.session;
-      el.textContent = `${link?.mode === 'relay' ? 'relay' : 'p2p'}  ping ${Math.round(s.rtt)}ms  delay ${s.delay}  rollback ${s.stats.maxRoll}f` + (this.stalled > 20 ? '\nwaiting for opponent…' : '');
+      el.textContent = `${link?.mode === 'relay' ? 'RELAY' : 'P2P'} ${Math.round(s.rtt)}ms · d${s.delay} · rb ${s.stats.maxRoll}f` + (this.stalled > 20 ? '\nwaiting for opponent…' : '');
       if (this.stalled > 20) s.stats.maxRoll = 0;
     } else el.textContent = '';
   }
-
   saveState() { this.saved = this.core.saveState(); toast('State saved'); }
   loadState() { if (this.saved) { this.core.loadState(this.saved); toast('State loaded'); } else toast('No saved state yet'); }
-  reset() { this.core.reset(); this.bots.forEach(b => b && b.reset()); toast('Reset'); }
+  reset() { this.core.reset(); this.bots.forEach(b => b && b.reset()); toast('Game reset'); }
 }
 
-async function startGame(opts) {
+async function startGame(opts, splash) {
   if (game) game.stop();
   await audio.start().catch(() => {});
   if (!wasmBytes) wasmBytes = await (await fetch('core/turbo-core.wasm')).arrayBuffer();
+  const splashDone = splash ? vsSplash(...splash) : Promise.resolve();
   game = new Game(opts);
   await game.start();
+  await splashDone;
   $('#pause-bot').hidden = !game.bots.some(Boolean);
-  buildSeg($('#pause-bot-level'), DIFFICULTY.map((d, i) => [i, d.name]), (game.bots.find(Boolean) || { level: 0 }).level, v => { game.bots.forEach(b => b && b.setLevel(+v)); });
+  buildSeg($('#pause-bot-level'), DIFFICULTY.map((d, i) => [i, d.name]), (game.bots.find(Boolean) || { level: 0 }).level, v => game.bots.forEach(b => b && b.setLevel(+v)));
   for (const el of $$('.offline-only')) el.hidden = !!game.session;
   $('#pause-title').textContent = game.session ? 'Menu' : 'Paused';
 }
-
 function quitGame() {
   if (game) game.stop();
   game = null;
   $('#pause').hidden = true;
   if (link) { link.sendReliable({ t: 'bye' }); link.close(); link = null; }
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   show('screen-menu');
 }
-
 function togglePause(force) {
   if (!game) return;
   const p = $('#pause');
   const open = force !== undefined ? force : p.hidden;
-  p.hidden = !open;
-  game.paused = open;
-  input.enabled = !open;
+  p.hidden = !open; game.paused = open; input.enabled = !open;
+  if (touchpad) touchpad.release();
+  if (open) setTimeout(() => $('#p-resume').focus(), 50);
 }
 
 function applyView() {
-  $('#stage').classList.toggle('tv', settings.aspect);
+  const tv = settings.aspect === 'tv';
+  document.documentElement.style.setProperty('--ar', tv ? '4 / 3' : '256 / 224');
+  document.documentElement.style.setProperty('--arn', tv ? '1.3333' : String(256 / 224));
+  document.documentElement.style.setProperty('--tsize-base', settings.tsize);
+  document.documentElement.style.setProperty('--topac', settings.topac);
   $('#scanlines').hidden = !settings.scanlines;
-  $('#touch').hidden = !settings.touch;
-  document.body.classList.toggle('touch-on', settings.touch);
+  document.body.classList.toggle('smooth', settings.smooth);
+  document.body.classList.toggle('calm', settings.motion);
+  const t = touchEnabled();
+  document.body.classList.toggle('touch-on', t);
+  $('#touch').hidden = !t;
+  if (touchpad) { if (touchpad.style !== settings.tstyle) touchpad.setStyle(settings.tstyle); touchpad.haptics = settings.haptics; }
 }
+
+// Auto-hide the in-game bar on desktop when the mouse is still.
+let idleT;
+function poke() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (game && !touchEnabled()) document.body.classList.add('idle'); }, 2500); }
+addEventListener('pointermove', poke); addEventListener('keydown', poke);
 
 // ---------------------------------------------------------------- menus
 function buildSeg(el, items, current, onPick) {
   el.innerHTML = '';
   for (const [v, label] of items) {
     const b = document.createElement('button');
-    b.textContent = label; b.dataset.v = v;
+    b.textContent = label; b.dataset.v = v; b.type = 'button';
     if (String(v) === String(current)) b.classList.add('on');
     b.onclick = () => { for (const x of el.children) x.classList.remove('on'); b.classList.add('on'); onPick(v); };
     el.appendChild(b);
@@ -214,37 +252,47 @@ let botMode = 'bot';
 function openBotSetup(mode) {
   botMode = mode;
   const watch = mode === 'watch';
+  $('#screen-bot .panel-art').innerHTML = ART[watch ? 'watch' : 'bot'];
   $('#bot-title').textContent = watch ? 'Bot vs Bot' : 'VS Bot';
   $('#bot-side-field').hidden = watch;
   $('#bot-level2-field').hidden = !watch;
-  $('#bot-level-label').textContent = watch ? 'Player 1 bot difficulty' : 'Bot difficulty';
+  $('#bot-level-label').textContent = watch ? 'Player 1 bot' : 'Bot difficulty';
   const levels = DIFFICULTY.map((d, i) => [i, d.name]);
-  buildSeg($('#bot-level'), levels, settings.botLevel, v => { settings.botLevel = +v; saveSettings(); });
+  const desc = () => ($('#bot-level-desc').textContent = watch ? '' : LEVEL_DESC[settings.botLevel]);
+  buildSeg($('#bot-level'), levels, settings.botLevel, v => { settings.botLevel = +v; saveSettings(); desc(); });
   buildSeg($('#bot-level2'), levels, settings.botLevel2, v => { settings.botLevel2 = +v; saveSettings(); });
-  buildSeg($('#bot-side'), [[0, 'Player 1'], [1, 'Player 2']], settings.botSide, v => { settings.botSide = +v; saveSettings(); });
+  buildSeg($('#bot-side'), [[0, 'Player 1 (left)'], [1, 'Player 2 (right)']], settings.botSide, v => { settings.botSide = +v; saveSettings(); });
+  desc();
   show('screen-bot');
 }
 
 function setupMenu() {
+  for (const el of $$('[data-art]')) el.innerHTML = ART[el.dataset.art] || '';
+  const me = () => profile.get().name;
   for (const b of $$('.mode')) b.onclick = () => {
     const m = b.dataset.mode;
-    if (m === 'arcade') startGame({ mode: 'arcade', boot: 'none', localSides: [0] });
-    if (m === 'local') startGame({ mode: 'local', boot: 'vs', localSides: [0, 1] });
+    if (m === 'arcade') startGame({ mode: 'arcade', boot: 'none', localSides: [0], title: 'Arcade' }, [me(), 'CPU', 'ARCADE MODE']);
+    if (m === 'local') startGame({ mode: 'local', boot: 'vs', localSides: [0, 1], title: 'VS Local' }, ['Player 1', 'Player 2', 'V.S. BATTLE']);
     if (m === 'bot' || m === 'watch') openBotSetup(m);
     if (m === 'online') openOnline();
   };
   for (const b of $$('[data-back]')) b.onclick = () => show('screen-menu');
+  $('#btn-profile').onclick = () => show('screen-profile');
   $('#bot-go').onclick = () => {
     const seed = (Math.random() * 2 ** 32) >>> 0;
+    const L = DIFFICULTY;
     if (botMode === 'watch') {
-      startGame({ mode: 'watch', boot: 'vs', localSides: [], bots: [new Bot(0, settings.botLevel, seed), new Bot(1, settings.botLevel2, seed + 1)] });
+      startGame({ mode: 'watch', boot: 'vs', localSides: [], title: 'Bot vs Bot', bots: [new Bot(0, settings.botLevel, seed), new Bot(1, settings.botLevel2, seed + 1)] },
+        [`Bot · ${L[settings.botLevel].name}`, `Bot · ${L[settings.botLevel2].name}`, 'EXHIBITION']);
     } else {
       const human = settings.botSide, botSide = 1 - human;
       const bots = [null, null]; bots[botSide] = new Bot(botSide, settings.botLevel, seed);
-      startGame({ mode: 'bot', boot: 'vs', localSides: [human], bots });
+      const names = [me(), `Bot · ${L[settings.botLevel].name}`]; if (human === 1) names.reverse();
+      startGame({ mode: 'bot', boot: 'vs', localSides: [human], bots, title: `VS Bot · ${L[settings.botLevel].name}` }, [...names, 'V.S. BATTLE · PICK YOUR FIGHTER']);
     }
   };
   $('#btn-pause').onclick = () => togglePause();
+  $('#btn-full').onclick = toggleFullscreen;
   $('#p-resume').onclick = () => togglePause(false);
   $('#p-save').onclick = () => { game.saveState(); togglePause(false); };
   $('#p-load').onclick = () => { game.loadState(); togglePause(false); };
@@ -252,26 +300,97 @@ function setupMenu() {
   $('#p-quit').onclick = quitGame;
   $('#p-settings').onclick = openSettings;
   addEventListener('keydown', e => {
-    if (e.code === 'Escape' && game && $('#settings').hidden) { e.preventDefault(); togglePause(); }
+    if (e.code !== 'Escape') return;
+    if (!$('#settings').hidden) { e.preventDefault(); $('#settings').hidden = true; return; }
+    if (game) { e.preventDefault(); togglePause(); }
   });
   updateControlsHint();
 }
-
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock('landscape'); } catch {} }
+  } catch { toast('Fullscreen is not available here'); }
+}
 function updateControlsHint() {
   const k = settings.keys[0];
-  $('#controls-hint').textContent = `Player 1: ${['UP', 'LEFT', 'DOWN', 'RIGHT'].map(a => keyLabel(k[a])).join(' ')} to move · punches ${['LP', 'MP', 'HP'].map(a => keyLabel(k[a])).join(' ')} · kicks ${['LK', 'MK', 'HK'].map(a => keyLabel(k[a])).join(' ')} · Start ${keyLabel(k.START)} · Esc for the menu. Gamepads work too.`;
+  $('#controls-hint').textContent = `Keyboard: ${['UP', 'LEFT', 'DOWN', 'RIGHT'].map(a => keyLabel(k[a])).join(' ')} move · ${['LP', 'MP', 'HP'].map(a => keyLabel(k[a])).join(' ')} punch · ${['LK', 'MK', 'HK'].map(a => keyLabel(k[a])).join(' ')} kick · ${keyLabel(k.START)} start · Esc menu. Gamepads and touch work too.`;
+}
+
+// ---------------------------------------------------------------- profile
+function renderProfileChip() {
+  const p = profile.get();
+  $('#pc-avatar').innerHTML = avatarSvg(p.avatar, 36);
+  $('#pc-name').textContent = p.name;
+  $('#pc-rank').textContent = profile.rank().name;
+}
+function fmtTime(ms) { const m = Math.round(ms / 60000); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; }
+function ago(t) { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`; if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`; }
+function renderProfile() {
+  const p = profile.get(), s = p.stats, r = profile.rank();
+  $('#pf-avatar').innerHTML = avatarSvg(p.avatar, 96);
+  $('#pf-name').value = p.name;
+  $('#pf-rank-name').textContent = r.name;
+  $('#pf-rank-next').textContent = r.next ? `${r.next.at - s.matches.w} more wins to ${r.next.name}` : 'Top rank reached';
+  requestAnimationFrame(() => ($('#pf-rank-bar').style.width = `${Math.round(r.progress * 100)}%`));
+  const total = s.matches.w + s.matches.l, rate = total ? s.matches.w / total : 0;
+  $('#pf-winrate').textContent = `${Math.round(rate * 100)}%`;
+  requestAnimationFrame(() => ($('#pf-ring').style.strokeDashoffset = String(314 * (1 - rate))));
+  const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
+  $('#pf-stats').innerHTML = stat(total, 'matches') + stat(`${s.matches.w}–${s.matches.l}`, 'won–lost') + stat(s.rounds.w, 'rounds won') + stat(s.bestStreak, 'best streak') + stat(`${s.byMode.online.w}–${s.byMode.online.l}`, 'online') + stat(fmtTime(s.playMs), 'played');
+  const bar = (label, w, l) => { const t = w + l || 1; return `<div class="brow"><span>${label}</span><span class="track"><i style="width:${w / t * 100}%"></i><i style="width:${l / t * 100}%"></i></span><span>${w}–${l}</span></div>`; };
+  $('#pf-levels').innerHTML = DIFFICULTY.map((d, i) => bar(d.name, s.byLevel[i].w, s.byLevel[i].l)).join('');
+  const chars = Object.entries(s.chars).sort((a, b) => b[1].picked - a[1].picked).slice(0, 6);
+  $('#pf-chars').innerHTML = chars.length ? chars.map(([id, c]) => bar(charName(+id), c.w, c.l)).join('') : '<p class="empty">Win or lose a match and your fighters show up here.</p>';
+  const modeName = { bot: 'VS Bot', online: 'Online', arcade: 'Arcade', local: 'Local' };
+  $('#pf-history').innerHTML = p.history.length ? p.history.slice(0, 10).map(h => {
+    const res = h.mode === 'local' ? '<span class="res p">PLAY</span>' : h.won ? '<span class="res">WIN</span>' : '<span class="res l">LOSS</span>';
+    const lvl = h.mode === 'bot' && h.level != null ? ` · ${DIFFICULTY[h.level].name}` : '';
+    return `<li>${res}<span>${esc(charName(h.me))} vs ${esc(charName(h.opp))} <small class="hint">${modeName[h.mode] || ''}${lvl}</small></span><span class="sc">${esc(h.score)}</span><span class="when">${ago(h.at)}</span></li>`;
+  }).join('') : '<li><span class="empty">No matches yet. Jump into VS Bot to get started.</span></li>';
+  $('#pf-sync-state').textContent = CloudSync.isSignedIn() ? 'Synced' : 'Not connected';
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setupProfile() {
+  profile.addEventListener('change', () => { renderProfileChip(); if (current === 'screen-profile') renderProfile(); });
+  $('#pf-name').addEventListener('change', e => { const v = e.target.value.trim().slice(0, 16) || 'Player'; profile.update(p => (p.name = v)); });
+  $('#pf-name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  $('#pf-avatar').onclick = () => {
+    const el = $('#avatar-picker');
+    if (!el.hidden) { el.hidden = true; return; }
+    const p = profile.get();
+    el.innerHTML = '<span class="label">Emblem</span><div class="seg" id="ap-glyph"></div><span class="label">Colour</span><div class="seg" id="ap-color"></div>';
+    for (const g of AVATAR_GLYPHS) { const b = document.createElement('button'); b.innerHTML = avatarSvg({ glyph: g, color: p.avatar.color }, 40); b.className = g === p.avatar.glyph ? 'on' : ''; b.setAttribute('aria-label', g); b.onclick = () => { profile.update(q => (q.avatar.glyph = g)); $('#avatar-picker').hidden = true; $('#pf-avatar').click(); }; $('#ap-glyph').appendChild(b); }
+    for (const c of AVATAR_COLORS) { const b = document.createElement('button'); b.className = 'swatch' + (c === p.avatar.color ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', 'colour ' + c); b.onclick = () => { profile.update(q => (q.avatar.color = c)); $('#avatar-picker').hidden = true; $('#pf-avatar').click(); }; $('#ap-color').appendChild(b); }
+    el.hidden = false;
+  };
+  $('#pf-export').onclick = () => {
+    const blob = new Blob([profile.exportJson()], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'turbo-profile.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#pf-reset').onclick = e => {
+    const b = e.currentTarget;
+    if (b.dataset.armed) { profile.resetStats(); b.textContent = 'Reset stats'; delete b.dataset.armed; return; }
+    b.dataset.armed = '1'; b.textContent = 'Tap again to confirm';
+    setTimeout(() => { b.textContent = 'Reset stats'; delete b.dataset.armed; }, 3000);
+  };
 }
 
 // ---------------------------------------------------------------- settings UI
 function openSettings() {
-  $('#set-volume').value = settings.volume;
-  $('#set-scanlines').checked = settings.scanlines;
-  $('#set-aspect').checked = settings.aspect;
-  $('#set-stats').checked = settings.stats;
-  $('#set-touch').checked = settings.touch;
-  $('#set-server').value = settings.server;
-  renderKeys();
+  buildSeg($('#set-touch'), [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], settings.touch, v => { settings.touch = v; saveSettings(); applyView(); });
+  buildSeg($('#set-aspect'), [['tv', '4:3 TV'], ['pixel', 'Square pixels']], settings.aspect, v => { settings.aspect = v; saveSettings(); applyView(); });
+  for (const b of $$('#set-style button')) { b.classList.toggle('on', b.dataset.v === settings.tstyle); b.onclick = () => { settings.tstyle = b.dataset.v; saveSettings(); applyView(); for (const x of $$('#set-style button')) x.classList.toggle('on', x === b); }; }
+  $('#set-size').value = settings.tsize; $('#set-opacity').value = settings.topac; $('#set-haptics').checked = settings.haptics;
+  $('#set-volume').value = settings.volume; $('#set-scanlines').checked = settings.scanlines; $('#set-smooth').checked = settings.smooth;
+  $('#set-stats').checked = settings.stats; $('#set-motion').checked = settings.motion; $('#set-server').value = settings.server;
+  renderKeys(); renderPads();
   $('#settings').hidden = false;
+}
+function renderPads() {
+  const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean);
+  $('#set-pads').textContent = pads.length ? pads.map((p, i) => `Player ${i + 1}: ${p.id.replace(/\(.*?\)/g, '').trim() || 'Gamepad'}`).join(' · ') : 'No gamepad detected. Press any button on one to connect it.';
 }
 function renderKeys() {
   const el = $('#set-keys'); el.innerHTML = '<span class="h">Action</span><span class="h">Player 1</span><span class="h">Player 2</span>';
@@ -292,53 +411,60 @@ function renderKeys() {
 }
 function setupSettings() {
   $('#btn-settings').onclick = openSettings;
-  $('#set-volume').oninput = e => { settings.volume = +e.target.value; audio.setVolume(settings.volume); saveSettings(); };
-  for (const [id, key] of [['#set-scanlines', 'scanlines'], ['#set-aspect', 'aspect'], ['#set-stats', 'stats'], ['#set-touch', 'touch']]) {
+  for (const t of $$('#set-tabs button')) t.onclick = () => {
+    for (const x of $$('#set-tabs button')) x.classList.toggle('on', x === t);
+    for (const body of $$('[data-tab-body]')) body.hidden = body.dataset.tabBody !== t.dataset.tab;
+  };
+  const num = (id, key, after) => $(id).addEventListener('input', e => { settings[key] = +e.target.value; saveSettings(); after && after(); });
+  num('#set-volume', 'volume', () => audio.setVolume(settings.volume));
+  num('#set-size', 'tsize', applyView); num('#set-opacity', 'topac', applyView);
+  for (const [id, key] of [['#set-scanlines', 'scanlines'], ['#set-smooth', 'smooth'], ['#set-stats', 'stats'], ['#set-motion', 'motion'], ['#set-haptics', 'haptics']]) {
     $(id).onchange = e => { settings[key] = e.target.checked; saveSettings(); applyView(); };
   }
   $('#set-server').onchange = e => { settings.server = e.target.value.trim(); saveSettings(); };
-  $('#set-forget').onclick = async () => { await forgetRom(); toastOrAlert('The remembered ROM was removed from this device.'); };
+  $('#set-forget').onclick = async e => { await forgetRom(); e.currentTarget.textContent = 'Forgotten'; };
+  $('#set-change-rom').onclick = () => { $('#settings').hidden = true; if (game) quitGame(); $('#cart-art').classList.remove('insert'); $('#rom-input').value = ''; show('screen-rom'); };
   $('#set-reset-keys').onclick = () => { settings.keys = structuredClone(DEFAULT_KEYS); input.keys = settings.keys; saveSettings(); renderKeys(); updateControlsHint(); };
   $('#set-close').onclick = () => { $('#settings').hidden = true; };
+  addEventListener('gamepadconnected', e => { renderPads(); toast(`Gamepad connected`); });
+  addEventListener('gamepaddisconnected', renderPads);
 }
-function toastOrAlert(msg) { if (game) toast(msg); else alert(msg); }
 
 // ---------------------------------------------------------------- online
 function serverUrl() {
-  if (settings.server) return settings.server.replace(/^http/, 'ws').replace(/\/?$/, settings.server.endsWith('/ws') ? '' : '/ws');
+  if (settings.server) { let u = settings.server.replace(/^http/, 'ws'); if (!/\/ws\/?$/.test(u)) u = u.replace(/\/?$/, '/ws'); return u; }
   return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
 }
-
 let lobby = null;
+function vsCard(p, extra = '') { return `${avatarSvg(p.avatar || { glyph: 'bolt', color: '#888' }, 54)}<b>${esc(p.name || 'Player')}</b><small>${esc(extra)}</small>`; }
 function resetOnlineUi() {
   $('#online-choose').hidden = false; $('#online-wait').hidden = true;
   $('#online-start').hidden = true; $('#online-start').disabled = true; $('#online-delay-field').hidden = true;
+  $('#vs-them').className = 'vs-card waiting'; $('#vs-them').innerHTML = '<span class="vs-av"></span><b>Waiting…</b><small>Share the code</small>';
   setStatus('');
 }
-
 async function openOnline(joinCode) {
-  show('screen-online');
-  resetOnlineUi();
+  show('screen-online'); resetOnlineUi();
   if (link) { link.close(); link = null; }
   if (joinCode) { $('#online-code').value = joinCode; connectOnline('join', joinCode); }
 }
-
 async function connectOnline(role, code) {
-  if (!settings.server && !(await fetch('healthz').then(r => r.ok).catch(() => false))) { setStatus('Online play needs the Turbo server. Run "npm start" from the project and open the page it prints, or set a server address in Settings.', 'err'); return; }
-  if (location.protocol === 'file:' && !settings.server) { setStatus('Online play needs the Turbo server. Run "npm start" and open the page it prints, or set a server in Settings.', 'err'); return; }
+  if (!settings.server && !(await fetch('healthz').then(r => r.ok).catch(() => false))) { setStatus('Online play needs the Turbo server. Run "npm start" and open the page it prints, or set a server address in Settings → More.', 'err'); return; }
   setStatus('Connecting to server…');
   link = new OnlineLink(serverUrl());
-  lobby = { role, peerOk: false, rtts: [], delay: 'auto' };
+  lobby = { role, peerOk: false, rtts: [], peer: null };
   link.onmessage = onNetMessage;
   link.addEventListener('room', e => {
     $('#online-choose').hidden = true; $('#online-wait').hidden = false;
     $('#online-room-code').textContent = e.detail;
+    $('#vs-me').innerHTML = vsCard(profile.get(), role === 'host' ? 'Host · P1' : 'Guest · P2');
     setStatus(role === 'host' ? 'Waiting for your opponent to join…' : 'Connecting to host…');
   });
   link.addEventListener('error', e => setStatus(e.detail, 'err'));
   link.addEventListener('open', e => {
     setStatus(`Connected (${e.detail === 'p2p' ? 'direct' : 'via server relay'}). Checking ROMs…`);
-    link.sendReliable({ t: 'hello', v: PROTOCOL, sha1: rom.sha1 });
+    const p = profile.get();
+    link.sendReliable({ t: 'hello', v: PROTOCOL, sha1: rom.sha1, name: p.name, avatar: p.avatar });
   });
   link.addEventListener('peer-left', () => {
     if (game && game.session) { game.stop(); game = null; $('#pause').hidden = true; show('screen-online'); resetOnlineUi(); }
@@ -350,17 +476,17 @@ async function connectOnline(role, code) {
   try { await link.connect(); } catch (e) { setStatus(e.message, 'err'); return; }
   if (role === 'host') link.host(); else link.join(code);
 }
-
 function onNetMessage(m) {
   if (game && game.session) {
     if (m.t === 'bye') { toast('Opponent left the match', 4000); setTimeout(quitGame, 1500); return; }
-    game.session.receive(m);
-    return;
+    game.session.receive(m); return;
   }
   switch (m.t) {
     case 'hello':
       if (m.v !== PROTOCOL) { setStatus('Your opponent is running a different version of Turbo.', 'err'); return; }
-      if (m.sha1 !== rom.sha1) { setStatus('ROM mismatch: you and your opponent have different ROM files. Both need the same Street Fighter II Turbo (USA) dump.', 'err'); return; }
+      lobby.peer = { name: String(m.name || 'Player').slice(0, 16), avatar: m.avatar && AVATAR_GLYPHS.includes(m.avatar.glyph) && AVATAR_COLORS.includes(m.avatar.color) ? m.avatar : null };
+      $('#vs-them').className = 'vs-card'; $('#vs-them').innerHTML = vsCard(lobby.peer, lobby.role === 'host' ? 'Guest · P2' : 'Host · P1');
+      if (m.sha1 !== rom.sha1) { setStatus('ROM mismatch: you need the same Street Fighter II Turbo (USA) dump as your opponent.', 'err'); return; }
       lobby.peerOk = true;
       if (lobby.role === 'host') {
         setStatus('Opponent connected. ROMs match. Measuring ping…', 'ok');
@@ -373,14 +499,13 @@ function onNetMessage(m) {
       lobby.rtts.push(performance.now() - m.at);
       const rtt = Math.min(...lobby.rtts);
       lobby.autoDelay = rtt < 40 ? 1 : rtt < 90 ? 2 : rtt < 150 ? 3 : 4;
-      setStatus(`Opponent connected. ROMs match. Ping ${Math.round(rtt)} ms (auto delay ${lobby.autoDelay}).`, 'ok');
+      setStatus(`Ready. Ping ${Math.round(rtt)} ms, auto delay ${lobby.autoDelay}.`, 'ok');
       $('#online-start').disabled = false;
       break;
     }
     case 'start': beginOnlineMatch(1, m.delay); break;
   }
 }
-
 function beginOnlineMatch(side, delay) {
   const session = {
     side, delay, maxRollback: 10,
@@ -388,9 +513,9 @@ function beginOnlineMatch(side, delay) {
     onDesync: f => console.warn('desync at frame', f),
     onResynced: () => toast('Resynchronised with opponent'),
   };
-  startGame({ mode: 'online', boot: 'vs', session, localSides: [side] });
+  const names = [profile.get().name, lobby?.peer?.name || 'Rival']; if (side === 1) names.reverse();
+  startGame({ mode: 'online', boot: 'vs', session, localSides: [side], title: `Online · ${lobby?.peer?.name || 'Rival'}` }, [...names, 'ONLINE · ROLLBACK']);
 }
-
 function setupOnline() {
   $('#online-host').onclick = () => connectOnline('host');
   $('#online-join-form').onsubmit = e => { e.preventDefault(); const c = $('#online-code').value.trim().toUpperCase(); if (c.length === 5) connectOnline('join', c); else setStatus('Room codes are 5 characters.', 'err'); };
@@ -411,23 +536,32 @@ function setupOnline() {
 
 // ---------------------------------------------------------------- boot
 async function main() {
-  setupRomScreen(); setupMenu(); setupSettings(); setupOnline();
-  input.attachTouch($('#touch'));
-  // Online play needs the Turbo server; detect when the page is hosted without it.
-  fetch('healthz').then(r => r.ok ? r.text() : '').catch(() => '').then(t => {
-    if (t.trim() === 'ok' || settings.server) return;
-    const card = document.querySelector('[data-mode=online] .mode-desc');
-    if (card) card.textContent = 'Needs the Turbo server (npm start). Online play is not available on this copy of the page.';
+  backdrop = new Backdrop($('#backdrop'));
+  setupRomScreen(); setupMenu(); setupSettings(); setupOnline(); setupProfile();
+  touchpad = new TouchPad($('#touch'), input, { onMenu: () => togglePause() });
+  touchpad.setStyle(settings.tstyle);
+  new NavPad({
+    isInGame: () => current === 'screen-game',
+    onMenu: () => togglePause(),
+    onBack: () => {
+      if (!$('#settings').hidden) { $('#settings').hidden = true; return; }
+      if (game && !$('#pause').hidden) { togglePause(false); return; }
+      const back = document.querySelector('.screen:not([hidden]) [data-back], .screen:not([hidden]) #online-back');
+      if (back) back.click();
+    },
   });
-  // Pre-fetch the emulator core.
+  applyView();
+  matchMedia('(pointer: coarse)').addEventListener?.('change', applyView);
+  fetch('healthz').then(r => (r.ok ? r.text() : '')).catch(() => '').then(t => {
+    if (t.trim() === 'ok' || settings.server) return;
+    const d = document.querySelector('[data-mode=online] .mode-desc');
+    if (d) d.textContent = 'Needs the Turbo server (npm start). Not available on this copy of the page.';
+  });
   fetch('core/turbo-core.wasm').then(r => r.arrayBuffer()).then(b => (wasmBytes = b)).catch(() => {});
   const saved = await recallRom();
-  if (saved) {
-    try { await acceptRom(await inspectRom(new Uint8Array(saved)), false); return; } catch {}
-  }
+  if (saved) { try { await acceptRom(await inspectRom(new Uint8Array(saved)), false, false); return; } catch {} }
   show('screen-rom');
 }
 main();
 
-// exposed for debugging/tests
-window.turbo = { get game() { return game; }, CHARACTERS };
+window.turbo = { get game() { return game; }, profile, CHARACTERS };
