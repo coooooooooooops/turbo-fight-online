@@ -78,7 +78,7 @@
       <button class="mode" data-mode="watch" style="--c:#48c838">
         <span class="slot"><span class="mode-art" data-art="watch"></span></span>
         <span class="mode-copy"><span class="mode-tag">Bot vs Bot</span><span class="mode-name">Exhibition</span>
-        <span class="mode-desc">Watch two bots go at it.</span></span>
+        <span class="mode-desc">Spectate a full bot fight.</span></span>
       </button>
     </div>
 
@@ -161,7 +161,7 @@
   </section>
 
   <!-- Profile -->
-  <section class="screen scroll" id="screen-profile" hidden>
+  <section class="screen" id="screen-profile" hidden>
     <div class="profile">
       <header class="pf-head rise">
         <button class="ghost small back-btn" data-back>◀ Menu</button>
@@ -175,26 +175,32 @@
         </div>
         <div class="window avatar-picker" id="avatar-picker" hidden></div>
       </header>
-      <div class="pf-grid">
-        <div class="window card winrate rise d1">
+      <div class="tabs pf-tabs" role="tablist" id="pf-tabs">
+        <button role="tab" data-pane="stats" class="on">Stats</button>
+        <button role="tab" data-pane="fighters">Record</button>
+        <button role="tab" data-pane="history">Recent</button>
+        <button role="tab" data-pane="sync">Sync</button>
+      </div>
+      <div class="pf-grid" id="pf-grid" data-pane="stats">
+        <div class="window card winrate rise d1" data-pane="stats">
           <h3>Win rate</h3>
           <b id="pf-winrate">0%</b>
           <div class="lifebar big"><i id="pf-ring"></i></div>
         </div>
-        <div class="window card stats rise d2" id="pf-stats"></div>
-        <div class="window card rise d3">
+        <div class="window card stats rise d2" id="pf-stats" data-pane="stats"></div>
+        <div class="window card rise d3" data-pane="fighters">
           <h3>Against the bot</h3>
           <div class="rows" id="pf-levels"></div>
         </div>
-        <div class="window card rise d4">
+        <div class="window card rise d4" data-pane="fighters">
           <h3>Your fighters</h3>
           <div class="rows" id="pf-chars"></div>
         </div>
-        <div class="window card wide rise d5">
+        <div class="window card wide rise d5" data-pane="history">
           <h3>Recent matches</h3>
           <ol class="history" id="pf-history"></ol>
         </div>
-        <div class="window card sync rise d6">
+        <div class="window card sync rise d6" data-pane="sync">
           <h3>Cloud sync</h3>
           <p class="sync-state"><span class="dot"></span><span id="pf-sync-state">Not connected</span></p>
           <p class="hint">Sign in to keep your profile and stats on every device. Coming soon. For now everything is saved on this device.</p>
@@ -255,12 +261,12 @@
   <div class="overlay" id="settings" hidden>
     <div class="window panel settings pop">
       <div class="set-head">
-        <h2>Settings</h2>
+        <div class="set-title"><h2>Settings</h2><button class="primary small" id="set-close">Done</button></div>
         <div class="tabs" role="tablist" id="set-tabs">
           <button role="tab" data-tab="controls" class="on">Touch</button>
-          <button role="tab" data-tab="pad">Gamepad</button>
+          <button role="tab" data-tab="pad">Pad</button>
           <button role="tab" data-tab="keys">Keys</button>
-          <button role="tab" data-tab="display">Display</button>
+          <button role="tab" data-tab="display">Video</button>
           <button role="tab" data-tab="more">More</button>
         </div>
       </div>
@@ -294,10 +300,10 @@
           <p class="hint" id="set-pad-note"></p>
         </div>
         <div class="padmap" id="set-padmap"></div>
-        <p class="hint">Select a button above, then press the controller button you want. The d-pad and left stick always move.</p>
+        <p class="hint">Tap an action, then press the controller button you want. The d-pad and left stick always move.</p>
         <label class="check"><input type="checkbox" id="set-rumble"><span class="box"></span> Rumble when you get hit</label>
         <label class="check"><input type="checkbox" id="set-pad-hide"><span class="box"></span> Hide touch controls while a controller is in use</label>
-        <p class="hint">In menus: d-pad moves, A (✕) selects, B (○) goes back, Start confirms. In a match, View/Share or Home opens the menu.</p>
+        <p class="hint">Menus: d-pad moves, A (✕) selects, B (○) goes back. In a match, View/Share opens the menu.</p>
       </div>
       <div class="tab-body" data-tab-body="display" hidden>
         <div class="field">
@@ -323,11 +329,11 @@
         </div>
         <div class="field">
           <span class="label">ROM</span>
+          <p class="hint rom-line" id="set-rom-name"></p>
           <div class="seg"><button class="ghost small" id="set-change-rom">Use a different ROM</button>
           <button class="ghost small" id="set-forget">Forget the remembered ROM</button></div>
         </div>
       </div>
-      <div class="row"><button class="primary" id="set-close">Done</button></div>
     </div>
   </div>
 

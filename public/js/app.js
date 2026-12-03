@@ -11,6 +11,7 @@ import { readRomFile, inspectRom, rememberRom, recallRom, forgetRom } from './ro
 import { Backdrop, ART, vsSplash } from './art.js';
 import { TouchPad } from './touch.js';
 import { NavPad } from './navpad.js';
+import { watchFit, refit } from './fit.js';
 import { ProfileStore, MatchTracker, CloudSync, AVATAR_GLYPHS, AVATAR_COLORS, avatarSvg, charName } from './profile.js';
 
 const $ = s => document.querySelector(s);
@@ -395,9 +396,24 @@ function renderProfile() {
     return `<li>${res}<span>${esc(charName(h.me))} vs ${esc(charName(h.opp))} <small class="hint">${modeName[h.mode] || ''}${lvl}</small></span><span class="sc">${esc(h.score)}</span><span class="when">${ago(h.at)}</span></li>`;
   }).join('') : '<li><span class="empty">No matches yet. Jump into VS Bot to get started.</span></li>';
   $('#pf-sync-state').textContent = CloudSync.isSignedIn() ? 'Synced' : 'Not connected';
+  trimHistory();
+}
+// Show only as many recent matches as fit, so the profile never scrolls.
+function trimHistory() {
+  requestAnimationFrame(() => {
+    const ol = $('#pf-history');
+    if (!ol.offsetParent) return;
+    while (ol.children.length > 1 && ol.scrollHeight > ol.clientHeight + 1) ol.lastElementChild.remove();
+  });
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function setupProfile() {
+  for (const b of $$('#pf-tabs button')) b.onclick = () => {
+    for (const x of $$('#pf-tabs button')) x.classList.toggle('on', x === b);
+    $('#pf-grid').dataset.pane = b.dataset.pane;
+    renderProfile();
+  };
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => current === 'screen-profile' && renderProfile(), 150); });
   profile.addEventListener('change', () => { renderProfileChip(); if (current === 'screen-profile') renderProfile(); });
   $('#pf-name').addEventListener('change', e => { const v = e.target.value.trim().slice(0, 16) || 'Player'; profile.update(p => (p.name = v)); });
   $('#pf-name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
@@ -432,6 +448,7 @@ function openSettings() {
   $('#set-volume').value = settings.volume; $('#set-scanlines').checked = settings.scanlines; $('#set-smooth').checked = settings.smooth;
   $('#set-stats').checked = settings.stats; $('#set-motion').checked = settings.motion; $('#set-server').value = settings.server;
   $('#set-autofull').checked = settings.autoFull; $('#set-rumble').checked = settings.pad.rumble; $('#set-pad-hide').checked = settings.pad.hideTouch;
+  $('#set-rom-name').textContent = rom ? `Loaded: ${rom.known || rom.title || 'unknown ROM'}` : '';
   renderKeys(); renderPads(); renderPadMap();
   $('#settings').hidden = false;
   padTester();
@@ -488,7 +505,8 @@ function padTester() {
   requestAnimationFrame(padTester);
 }
 function renderKeys() {
-  const el = $('#set-keys'); el.innerHTML = '<span class="h">Action</span><span class="h">Player 1</span><span class="h">Player 2</span>';
+  const head = dup => ['Action', 'Player 1', 'Player 2'].map(t => `<span class="h${dup ? ' h-dup' : ''}">${t}</span>`).join('');
+  const el = $('#set-keys'); el.innerHTML = head(false) + head(true);
   for (const a of ACTIONS) {
     const lab = document.createElement('span'); lab.textContent = ACTION_LABEL[a]; el.appendChild(lab);
     for (const p of [0, 1]) {
@@ -647,6 +665,7 @@ function setupOnline() {
 // ---------------------------------------------------------------- boot
 async function main() {
   backdrop = new Backdrop($('#backdrop'));
+  watchFit();
   setupRomScreen(); setupMenu(); setupSettings(); setupOnline(); setupProfile(); setupSpeed();
   touchpad = new TouchPad($('#touch'), input, { onMenu: () => togglePause() });
   touchpad.setStyle(settings.tstyle);

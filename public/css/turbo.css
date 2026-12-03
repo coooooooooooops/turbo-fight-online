@@ -547,22 +547,234 @@ body.idle .game-bar { opacity: 0; transform: translateY(-100%); pointer-events: 
 }
 body.calm *, body.calm *::before, body.calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 
-/* small phones: give settings content the room */
-@media (max-width: 400px) {
-  .overlay { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
-  .set-head { padding: 16px 14px 0; }
-  .tab-body { padding: 4px 14px 8px; }
-  .settings .row { padding: 0 14px 14px; }
-  .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding-bottom: 8px; }
-  .tabs button { min-height: 34px; font-size: 8px; padding: 8px 2px; }
-}
-/* phones on their side: settings is short, so keep the tab strip to one row */
-@media (orientation: landscape) and (max-height: 500px) {
-  .settings { max-height: calc(100dvh - 16px); }
-  .overlay { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-  .set-head { padding-top: 12px; } .set-head h2 { font-size: 16px; }
-  .tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 8px; }
-  .tabs button { min-height: 32px; }
-}
 /* outside a match, toasts sit at the bottom so they never cover a dialog title */
 body:not(.in-game) .toast { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+/* ================= one page: every screen fits the viewport, no scrolling =================
+   Layouts flex to the space they have; js/fit.js zooms (--z) as a last resort on tiny screens. */
+.screen:not(#screen-game) { zoom: var(--z, 1); min-height: calc(100vh / var(--z, 1)); min-height: calc(100dvh / var(--z, 1)); }
+.overlay > .panel, .overlay > .window { zoom: var(--z, 1); }
+.settings { max-height: calc((100dvh - 24px) / var(--z, 1)); }
+body { overflow-x: clip; }
+
+/* --- ROM gate */
+@media (max-height: 640px) {
+  .title-band { padding: 12px 16px 14px; gap: 8px; }
+  .logo:not(.small) { font-size: clamp(40px, 14vh, 96px); }
+  .drop { margin-top: 14px; padding: 12px 16px 14px; }
+  .cart-art { width: 110px; height: 80px; }
+}
+@media (max-height: 420px) {
+  .title-band .kicker, .title-band .sublogo { display: none; }
+  .gate { max-width: 760px; }
+  .drop { display: grid; grid-template-columns: auto 1fr; text-align: left; column-gap: 16px; align-items: center; }
+  .drop > :not(.cart-art):not(input) { grid-column: 2; }
+  .drop .cart-art { grid-row: 1 / span 4; }
+}
+
+/* --- main menu: the cards share whatever height is left */
+#screen-menu { height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); min-height: 0; justify-content: center;
+  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)); }
+#screen-menu > * { flex: none; }
+#screen-menu .topbar { margin-bottom: clamp(6px, 2.2vh, 26px); }
+.select-title { margin-bottom: clamp(6px, 2vh, 18px); }
+.modes { flex: 1 1 0 !important; min-height: 0; max-height: 660px; grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); }
+.mode { container: mode / size; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+.slot, .mode.feature .slot { height: auto; min-height: 0; container-type: size; }
+.mode-art { width: min(96px, 80cqh, 60cqw); height: min(96px, 80cqh, 60cqw); }
+.mode.feature .mode-art { width: min(128px, 82cqh, 60cqw); height: min(128px, 82cqh, 60cqw); }
+[data-art=local], [data-art=watch], .mode.feature [data-art=local] { width: min(120px, 120cqh, 70cqw) !important; height: min(72px, 72cqh, 42cqw) !important; }
+.mode-copy { padding: clamp(6px, 1.6vh, 14px) clamp(10px, 1.4vw, 18px) clamp(8px, 1.8vh, 18px); gap: clamp(4px, .9vh, 8px); }
+@container mode (max-height: 230px) { .mode-desc { font-size: 14px; line-height: 1.25; } }
+@container mode (max-height: 190px) { .mode-desc { display: none; } }
+@container mode (max-height: 120px) { .mode-tag { display: none; } }
+.speed-bar { margin-top: clamp(8px, 2vh, 20px); padding: clamp(6px, 1.4vh, 14px) 18px; }
+#controls-hint { margin-top: clamp(6px, 1.6vh, 18px); }
+@media (max-height: 760px), (pointer: coarse) { #controls-hint { display: none; } }
+@media (max-height: 800px) { .speed-note { display: none; } }
+
+@media (max-width: 980px) {
+  .modes { grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .8fr); max-height: none; }
+  .mode:last-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr); }
+  .mode:last-child .slot { margin: 5px 0 5px 5px; border-bottom: 0; border-right: 3px solid #000; }
+  .mode:last-child .mode-copy { align-content: center; }
+}
+@media (max-width: 640px) {
+  .topbar { flex-wrap: nowrap; }
+  .rom-chip:not(.warn) { display: none; }
+  .rom-chip.warn { order: 0; flex: 1 1 0; min-width: 0; font-size: 7px; padding: 4px 6px; }
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mode, .mode.feature { grid-column: span 1; grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
+  .mode:last-child { grid-column: span 2; }
+  .slot, .mode.feature .slot { margin: 5px 5px 0; border-right: 0; border-bottom: 3px solid #000; min-height: 0; }
+  .mode:last-child .slot { margin: 5px 0 5px 5px; border-bottom: 0; border-right: 3px solid #000; }
+  .mode-name, .mode.feature .mode-name { font-size: 13px; }
+  .mode-desc { font-size: 14px; line-height: 1.25; }
+  .mode-copy { padding: 8px 10px 10px; gap: 5px; }
+  .select-title { font-size: 12px; gap: 10px; }
+  .speed-bar { gap: 8px 10px; padding: 8px 10px; }
+  .speed-bar .label { display: none; }
+  .speed-modes button { min-height: 34px; padding: 6px 10px; font-size: 9px; }
+  .stars button { min-height: 34px; width: 30px; font-size: 16px; }
+  .mode::before { display: none; }
+}
+/* phones on their side: one row of five */
+@media (orientation: landscape) and (max-height: 500px) {
+  #screen-menu .topbar { margin-bottom: 4px; }
+  .select-title { display: none; }
+  .modes { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; max-height: none; }
+  .mode, .mode.feature, .mode:last-child { grid-column: span 1; grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; }
+  .mode:last-child .slot, .slot, .mode.feature .slot { margin: 5px 5px 0; border-right: 0; border-bottom: 3px solid #000; }
+  .mode-name, .mode.feature .mode-name { font-size: 11px; }
+  .mode-copy { padding: 6px 8px 8px; }
+  .mode::before { display: none; }
+  .speed-bar { margin-top: 8px; padding: 4px 12px; justify-content: center; }
+  .speed-modes button, .stars button { min-height: 32px; }
+}
+
+/* --- setup panels (VS Bot, Bot vs Bot, Online) */
+@media (max-height: 700px) {
+  .panel-art { display: none; }
+  .panel { padding: 16px 20px; }
+  .panel h2 { font-size: 18px; }
+  .field { margin-top: 12px; }
+  .row { margin-top: 14px; }
+  .seg button { min-height: 36px; padding: 8px 10px; }
+  .or { margin: 10px 0 8px; }
+  .versus { margin-top: 10px; }
+  .vs-card { padding: 8px 6px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #screen-bot .panel, #screen-online .panel { max-width: 640px; }
+  #bot-side .seg, #bot-side { flex-wrap: nowrap; }
+}
+
+/* --- profile: header + panes; big screens show every card at once */
+#screen-profile { height: calc(100vh / var(--z, 1)); height: calc(100dvh / var(--z, 1)); min-height: 0; justify-content: flex-start;
+  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)); }
+.profile { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.pf-head { flex: none; margin: 0; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.pf-head .avatar-picker { grid-column: 1 / -1; }
+.pf-id { padding: 12px 16px; gap: 14px; }
+.pf-avatar { width: 72px; height: 72px; padding: 6px; }
+.pf-who { gap: 6px; }
+.pf-tabs { flex: none; margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 560px; border-bottom: 0; padding-bottom: 0; }
+.pf-tabs button.on { background: var(--gold); color: #000; box-shadow: inset 3px 3px 0 var(--cream); }
+.pf-grid { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.pf-grid > .card { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.pf-grid > .card.stats { display: grid; }
+.pf-grid[data-pane] > .card:not(.winrate):not(.stats) h3 { flex: none; }
+.pf-grid[data-pane=stats] > .card:not([data-pane=stats]),
+.pf-grid[data-pane=fighters] > .card:not([data-pane=fighters]),
+.pf-grid[data-pane=history] > .card:not([data-pane=history]),
+.pf-grid[data-pane=sync] > .card:not([data-pane=sync]) { display: none; }
+.pf-grid > .card.wide, .pf-grid > .card.sync { grid-column: auto; }
+.pf-grid > .card.sync { display: flex; }
+.card { padding: 14px 16px; }
+.card h3 { margin-bottom: 10px; }
+.history { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: start; }
+.history li { padding: 6px 8px; }
+.rows { gap: 8px; }
+.winrate { justify-content: center; }
+@media (min-width: 1000px) and (min-height: 820px) {
+  .pf-tabs { display: none; }
+  .pf-grid, .pf-grid[data-pane] { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto minmax(0, 1fr); grid-auto-rows: auto; }
+  .pf-grid[data-pane] > .card { display: flex; }
+  .pf-grid[data-pane] > .card.stats { display: grid; }
+  .pf-grid > .card.wide { grid-column: span 2; }
+  .pf-grid > .card.sync { grid-column: 1 / -1; display: grid; }
+}
+@media (max-width: 640px) {
+  .pf-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .pf-id { flex-direction: row; text-align: left; padding: 10px 12px; }
+  .pf-avatar { width: 56px; height: 56px; }
+  .pf-rank { justify-content: flex-start; }
+  #pf-name { font-size: 16px; }
+  .pf-grid { grid-template-columns: minmax(0, 1fr); }
+  .card.sync { display: flex; }
+  #pf-winrate { font-size: 34px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pf-head { grid-template-columns: auto minmax(0, 1fr); }
+  .pf-id { padding: 6px 12px; } .pf-avatar { width: 44px; height: 44px; padding: 3px; }
+  .pf-rank span { display: none; }
+  .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { padding: 10px 12px; }
+  #pf-winrate { font-size: 28px; }
+  .card.sync .hint { display: none; }
+}
+
+/* --- settings: Done sits beside the title, tabs on one row */
+.set-head { padding: 16px 20px 0; }
+.set-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.set-title h2 { margin: 0; }
+.set-title .primary { min-height: 36px; padding: 8px 16px; }
+.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 12px; padding-bottom: 8px; }
+.tabs button { min-height: 34px; padding: 8px 2px; font-size: 9px; }
+.tab-body { padding: 4px 20px 16px; }
+.tab-body .field:first-child { margin-top: 10px; }
+.field { margin-top: 14px; }
+.check { min-height: 36px; }
+.padmap { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 12px; gap: 4px 12px; }
+.pm-row { grid-template-columns: minmax(0, 1fr) 72px; font-size: 14px; }
+.pm-btn { min-height: 32px; }
+.keys { gap: 4px 8px; margin-top: 10px; }
+.keys button { min-height: 30px; padding: 4px 2px; }
+.style-pick button { padding: 10px 6px; gap: 6px; }
+@media (max-width: 400px) {
+  .overlay { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .set-head { padding: 12px 12px 0; }
+  .tab-body { padding: 4px 12px 12px; }
+  .tabs button { font-size: 8px; }
+  .set-title h2 { font-size: 18px; }
+}
+@media (max-height: 760px) {
+  .tab-body .hint { font-size: 13px; line-height: 1.3; margin-top: 4px; }
+  .sp-prev { height: 40px; } .sp-prev.retro { transform: scale(.8); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .overlay { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .settings { max-width: min(860px, 100%); max-height: calc((100dvh - 12px) / var(--z, 1)); }
+  .set-head { padding-top: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; border-bottom: 3px solid #000; padding-bottom: 8px; }
+  .set-title { display: contents; }
+  .set-title h2 { display: none; }
+  .set-title .primary { grid-column: 3; }
+  .set-head .tabs { grid-column: 1 / 3; margin: 0; padding: 0; border: 0; }
+  .style-pick { grid-template-columns: 1fr 1fr; }
+  .style-pick small { display: none; }
+  .tab-body .hint { display: none; }
+  #set-keys { grid-template-columns: minmax(5.5em, 1fr) 90px 90px; }
+}
+
+/* --- refinements */
+.mode-name, .mode.feature .mode-name { font-size: min(var(--nf, 18px), 8.2cqw) !important; }
+.mode.feature { --nf: 22px; }
+@media (max-width: 640px) { .mode, .mode.feature { --nf: 13px; } }
+@container mode (max-width: 170px) { .mode-tag { display: none; } }
+/* profile panes: cards keep their natural height; only history stretches */
+.pf-grid { grid-auto-rows: auto; align-content: start; }
+.pf-grid[data-pane=history] { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.pf-grid > .card.winrate { justify-content: flex-start; }
+@media (min-width: 1000px) and (min-height: 820px) { .pf-grid, .pf-grid[data-pane] { align-content: stretch; } }
+/* keyboard table: two actions per row when there is room */
+.keys .h-dup { display: none; }
+@media (min-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .keys, #set-keys { grid-template-columns: repeat(2, minmax(4.5em, 1fr) minmax(0, 76px) minmax(0, 76px)); column-gap: 8px; }
+  .keys .h-dup { display: block; }
+}
+/* phones on their side: settings content in two columns */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tab-body:not([data-tab-body=keys]) { columns: 2; column-gap: 24px; }
+  .tab-body > * { break-inside: avoid; }
+  .tab-body .field:first-child, .tab-body > :first-child { margin-top: 6px; }
+  .padmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .style-pick button { padding: 6px; } .sp-prev { height: 34px; }
+}
+.pf-tabs button { font-size: 9px; padding-inline: 0; }
+@media (max-width: 400px) { .pf-tabs button { font-size: 8px; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabs button { font-size: 8px; padding-inline: 0; }
+  .style-pick b { font-size: 8px; }
+}
+@media (max-width: 400px) { .tabs button { padding-inline: 0; letter-spacing: 0; } }
+@media (max-width: 340px) { .tabs button { font-size: 7px; } }
