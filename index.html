@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Turbo</title>
+<meta name="description" content="Play your own copy of Street Fighter II Turbo (SNES) in the browser, with online VS and a VS-mode bot.">
+<meta name="theme-color" content="#000020">
+<meta name="turbo-repo" content="https://github.com/coooooooooooops/turbo-fight-online">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Turbo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/turbo.css">
+</head>
+<body>
+<canvas id="backdrop" aria-hidden="true"></canvas>
+<div class="crt" aria-hidden="true"></div>
+<div id="app">
+
+  <!-- ROM gate -->
+  <section class="screen" id="screen-rom" hidden>
+    <div class="gate">
+      <div class="title-band">
+        <p class="kicker">Super NES · Street Fighter II Turbo</p>
+        <h1 class="logo" data-text="TURBO">TURBO</h1>
+        <p class="sublogo">Hyper Browser Fighting</p>
+      </div>
+      <label class="window drop" id="rom-drop">
+        <input type="file" id="rom-input" accept=".smc,.sfc,.swc,.fig,.zip">
+        <div class="cart-art" id="cart-art"></div>
+        <span class="drop-title blink-slow">Insert cartridge</span>
+        <span class="drop-sub">Choose or drop your own .smc, .sfc or .zip of <em>Street Fighter II Turbo (USA)</em>. It stays on this device and is never uploaded.</span>
+      </label>
+      <label class="check"><input type="checkbox" id="rom-remember" checked><span class="box"></span> Remember it on this device</label>
+      <p class="error" id="rom-error" role="alert" hidden></p>
+      <p class="legal-line">Public beta · Unofficial fan project, not affiliated with or endorsed by Capcom or Nintendo. No game files are included: use a dump of a cartridge you own.</p>
+    </div>
+  </section>
+
+  <!-- Main menu -->
+  <section class="screen" id="screen-menu" hidden>
+    <header class="topbar">
+      <h1 class="logo small" data-text="TURBO">TURBO</h1>
+      <div class="rom-chip" id="rom-chip" title="Loaded ROM"></div>
+      <button class="profile-chip" id="btn-profile" aria-label="Your profile">
+        <span class="pc-avatar" id="pc-avatar"></span>
+        <span class="pc-text"><b id="pc-name">Player</b><small id="pc-rank">Rookie</small></span>
+      </button>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings"><span data-art="gear"></span></button>
+    </header>
+
+    <h2 class="select-title"><span class="p1tag">1P</span> Select mode <span class="p2tag">2P</span></h2>
+    <div class="modes" id="modes">
+      <button class="mode feature" data-mode="bot" style="--c:#e02818">
+        <span class="slot"><span class="mode-art" data-art="bot"></span></span>
+        <span class="mode-copy"><span class="mode-tag">1P vs Bot</span><span class="mode-name">VS Bot</span>
+        <span class="mode-desc">Fight the Turbo bot in V.S. mode. Five difficulties, Easy to Turbo.</span></span>
+      </button>
+      <button class="mode feature" data-mode="online" style="--c:#3870f8">
+        <span class="slot"><span class="mode-art" data-art="online"></span></span>
+        <span class="mode-copy"><span class="mode-tag">1P vs 2P · Online</span><span class="mode-name">VS Online</span>
+        <span class="mode-desc">Share a room code and fight a friend anywhere. Rollback netcode.</span></span>
+      </button>
+      <button class="mode" data-mode="arcade" style="--c:#f88818">
+        <span class="slot"><span class="mode-art" data-art="arcade"></span></span>
+        <span class="mode-copy"><span class="mode-tag">1P vs CPU</span><span class="mode-name">Arcade</span>
+        <span class="mode-desc">The original road to the championship.</span></span>
+      </button>
+      <button class="mode" data-mode="local" style="--c:#f8d830">
+        <span class="slot"><span class="mode-art" data-art="local"></span></span>
+        <span class="mode-copy"><span class="mode-tag">1P vs 2P</span><span class="mode-name">VS Local</span>
+        <span class="mode-desc">Two players, one screen. Keyboard or gamepads.</span></span>
+      </button>
+      <button class="mode" data-mode="watch" style="--c:#48c838">
+        <span class="slot"><span class="mode-art" data-art="watch"></span></span>
+        <span class="mode-copy"><span class="mode-tag">Bot vs Bot</span><span class="mode-name">Exhibition</span>
+        <span class="mode-desc">Spectate a full bot fight.</span></span>
+      </button>
+    </div>
+
+    <div class="window speed-bar" id="speed-bar">
+      <span class="label">Game speed</span>
+      <div class="speed-modes" role="radiogroup" aria-label="Game speed">
+        <button data-speed="normal" role="radio">Normal</button>
+        <button data-speed="turbo" role="radio">Turbo</button>
+      </div>
+      <div class="stars" id="speed-stars" role="radiogroup" aria-label="Turbo stars">
+        <button data-stars="0" aria-label="0 stars">0</button><button data-stars="1" aria-label="1 star">★</button><button data-stars="2" aria-label="2 stars">★</button><button data-stars="3" aria-label="3 stars">★</button><button data-stars="4" aria-label="4 stars">★</button>
+      </div>
+      <span class="speed-note" id="speed-note"></span>
+    </div>
+    <p class="hint" id="controls-hint"></p>
+  </section>
+
+  <!-- Bot setup -->
+  <section class="screen" id="screen-bot" hidden>
+    <div class="window panel narrow rise">
+      <div class="panel-art" data-art="bot"></div>
+      <h2 id="bot-title">VS Bot</h2>
+      <div class="field" id="bot-side-field">
+        <span class="label">You play as</span>
+        <div class="seg" id="bot-side"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="bot-level-label">Bot difficulty</span>
+        <div class="seg levels" id="bot-level"></div>
+        <p class="hint" id="bot-level-desc"></p>
+      </div>
+      <div class="field" id="bot-level2-field" hidden>
+        <span class="label">Player 2 bot</span>
+        <div class="seg levels" id="bot-level2"></div>
+      </div>
+      <p class="hint speed-line" data-speed-label></p>
+      <div class="row">
+        <button class="ghost" data-back>Back</button>
+        <button class="primary" id="bot-go">Fight!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Online lobby -->
+  <section class="screen" id="screen-online" hidden>
+    <div class="window panel narrow rise">
+      <div class="panel-art" data-art="online"></div>
+      <h2>VS Online</h2>
+      <div id="online-choose">
+        <button class="primary wide" id="online-host">Create a room</button>
+        <div class="or"><span>or join one</span></div>
+        <form class="join" id="online-join-form">
+          <input id="online-code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+          <button class="primary" type="submit">Join</button>
+        </form>
+      </div>
+      <div id="online-wait" hidden>
+        <span class="label">Room code</span>
+        <div class="code" id="online-room-code">-----</div>
+        <button class="ghost small" id="online-copy">Copy invite link</button>
+        <div class="versus" id="online-versus">
+          <div class="vs-card p1" id="vs-me"></div>
+          <span class="vs-mid">VS</span>
+          <div class="vs-card p2 waiting" id="vs-them"><span class="vs-av"></span><b>Waiting…</b><small>Share the code</small></div>
+        </div>
+        <div class="field" id="online-delay-field" hidden>
+          <span class="label">Input delay (frames)</span>
+          <div class="seg" id="online-delay">
+            <button data-v="auto" class="on">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
+          </div>
+        </div>
+        <p class="hint speed-line" data-speed-label></p>
+      </div>
+      <p class="status" id="online-status" role="status"></p>
+      <div class="row">
+        <button class="ghost" id="online-back">Back</button>
+        <button class="primary" id="online-start" hidden disabled>Start match</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profile -->
+  <section class="screen" id="screen-profile" hidden>
+    <div class="profile">
+      <header class="pf-head rise">
+        <button class="ghost small back-btn" data-back>◀ Menu</button>
+        <div class="window pf-id">
+          <button class="pf-avatar" id="pf-avatar" aria-label="Change emblem"></button>
+          <div class="pf-who">
+            <input id="pf-name" maxlength="16" aria-label="Display name" spellcheck="false">
+            <div class="pf-rank"><b id="pf-rank-name">Rookie</b><span id="pf-rank-next"></span></div>
+            <div class="lifebar"><i id="pf-rank-bar"></i></div>
+          </div>
+        </div>
+        <div class="window avatar-picker" id="avatar-picker" hidden></div>
+      </header>
+      <div class="tabs pf-tabs" role="tablist" id="pf-tabs">
+        <button role="tab" data-pane="stats" class="on">Stats</button>
+        <button role="tab" data-pane="fighters">Record</button>
+        <button role="tab" data-pane="history">Recent</button>
+        <button role="tab" data-pane="sync">Sync</button>
+      </div>
+      <div class="pf-grid" id="pf-grid" data-pane="stats">
+        <div class="window card winrate rise d1" data-pane="stats">
+          <h3>Win rate</h3>
+          <b id="pf-winrate">0%</b>
+          <div class="lifebar big"><i id="pf-ring"></i></div>
+        </div>
+        <div class="window card stats rise d2" id="pf-stats" data-pane="stats"></div>
+        <div class="window card rise d3" data-pane="fighters">
+          <h3>Against the bot</h3>
+          <div class="rows" id="pf-levels"></div>
+        </div>
+        <div class="window card rise d4" data-pane="fighters">
+          <h3>Your fighters</h3>
+          <div class="rows" id="pf-chars"></div>
+        </div>
+        <div class="window card wide rise d5" data-pane="history">
+          <h3>Recent matches</h3>
+          <ol class="history" id="pf-history"></ol>
+        </div>
+        <div class="window card sync rise d6" data-pane="sync">
+          <h3>Cloud sync</h3>
+          <p class="sync-state"><span class="dot"></span><span id="pf-sync-state">Not connected</span></p>
+          <p class="hint">Sign in to keep your profile and stats on every device. Coming soon. For now everything is saved on this device.</p>
+          <button class="primary wide" id="pf-signin" disabled>Sign in · coming soon</button>
+          <div class="row tight">
+            <button class="ghost small" id="pf-export">Export data</button>
+            <button class="ghost small danger" id="pf-reset">Reset stats</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section class="screen" id="screen-game" hidden>
+    <div class="game-wrap" id="game-wrap">
+      <div class="game-bar" id="game-bar">
+        <button class="icon-btn" id="btn-pause" aria-label="Menu"><span data-art="pause"></span></button>
+        <span class="gb-title" id="gb-title"></span>
+        <span class="gb-net" id="hud"></span>
+        <button class="icon-btn" id="btn-full" aria-label="Fullscreen"><span data-art="full"></span></button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="screen" width="256" height="224"></canvas>
+        <div class="scanlines" id="scanlines"></div>
+        <div class="round-pop" id="round-pop" hidden></div>
+      </div>
+      <div class="touch" id="touch" hidden></div>
+    </div>
+    <div class="overlay" id="pause" hidden>
+      <div class="window panel narrow pop">
+        <h2 id="pause-title">Paused</h2>
+        <div class="field" id="pause-bot" hidden>
+          <span class="label">Bot difficulty</span>
+          <div class="seg levels" id="pause-bot-level"></div>
+        </div>
+        <div class="menu-list">
+          <button class="primary" id="p-resume">Resume</button>
+          <div class="duo offline-only"><button id="p-save">Save state</button><button id="p-load">Load state</button></div>
+          <button id="p-reset" class="offline-only">Reset game</button>
+          <button id="p-settings">Settings</button>
+          <button class="danger" id="p-quit">Quit to menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VS splash -->
+  <div class="vs-splash" id="vs-splash" hidden aria-hidden="true">
+    <div class="vs-band vs-left"><span class="vs-tag">1P</span><span class="vs-name"></span></div>
+    <div class="vs-band vs-right"><span class="vs-tag">2P</span><span class="vs-name"></span></div>
+    <div class="vs-letters"><span>V</span><span>S</span></div>
+    <div class="vs-sub"></div>
+    <div class="vs-flash"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="overlay" id="settings" hidden>
+    <div class="window panel settings pop">
+      <div class="set-head">
+        <div class="set-title"><h2>Settings</h2><button class="primary small" id="set-close">Done</button></div>
+        <div class="tabs" role="tablist" id="set-tabs">
+          <button role="tab" data-tab="controls" class="on">Touch</button>
+          <button role="tab" data-tab="pad">Pad</button>
+          <button role="tab" data-tab="keys">Keys</button>
+          <button role="tab" data-tab="display">Video</button>
+          <button role="tab" data-tab="more">More</button>
+        </div>
+      </div>
+      <div class="tab-body" data-tab-body="controls">
+        <div class="field">
+          <span class="label">Touch controls</span>
+          <div class="seg" id="set-touch"><button data-v="auto">Auto</button><button data-v="on">On</button><button data-v="off">Off</button></div>
+        </div>
+        <div class="field">
+          <span class="label">Control style</span>
+          <div class="style-pick" id="set-style">
+            <button data-v="glass"><span class="sp-prev glass"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Transparent</b><small>See-through buttons, LP to HK</small></button>
+            <button data-v="retro"><span class="sp-prev retro"><i class="cross"></i><i class="x"></i><i class="y"></i><i class="a"></i><i class="b"></i></span><b>Retro</b><small>Super NES pad, Y X B A, L and R</small></button>
+          </div>
+        </div>
+        <div class="field two">
+          <label class="slider"><span>Size</span><input type="range" id="set-size" min="0.75" max="1.35" step="0.05"></label>
+          <label class="slider"><span>Opacity</span><input type="range" id="set-opacity" min="0.25" max="1" step="0.05"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="set-haptics"><span class="box"></span> Vibrate on press (where supported)</label>
+      </div>
+      <div class="tab-body" data-tab-body="pad" hidden>
+        <div class="field">
+          <span class="label">Controllers</span>
+          <ul class="pad-list" id="set-pads"></ul>
+          <button class="ghost small" id="set-pad-swap" hidden>Swap Player 1 and Player 2</button>
+        </div>
+        <div class="field">
+          <span class="label">Button layout</span>
+          <div class="seg" id="set-pad-preset"></div>
+          <p class="hint" id="set-pad-note"></p>
+        </div>
+        <div class="padmap" id="set-padmap"></div>
+        <p class="hint">Tap an action, then press the controller button you want. The d-pad and left stick always move.</p>
+        <label class="check"><input type="checkbox" id="set-rumble"><span class="box"></span> Rumble when you get hit</label>
+        <label class="check"><input type="checkbox" id="set-pad-hide"><span class="box"></span> Hide touch controls while a controller is in use</label>
+        <p class="hint">Menus: d-pad moves, A (✕) selects, B (○) goes back. In a match, View/Share opens the menu.</p>
+      </div>
+      <div class="tab-body" data-tab-body="display" hidden>
+        <div class="field">
+          <span class="label">Picture</span>
+          <div class="seg" id="set-aspect"><button data-v="tv">4:3 TV</button><button data-v="pixel">Square pixels</button></div>
+        </div>
+        <label class="check"><input type="checkbox" id="set-scanlines"><span class="box"></span> CRT scanlines</label>
+        <label class="check"><input type="checkbox" id="set-smooth"><span class="box"></span> Smooth scaling</label>
+        <label class="check"><input type="checkbox" id="set-stats"><span class="box"></span> Show netplay stats</label>
+        <label class="check"><input type="checkbox" id="set-motion"><span class="box"></span> Reduce menu animations</label>
+        <label class="check"><input type="checkbox" id="set-autofull"><span class="box"></span> Go fullscreen when a phone or tablet is turned sideways</label>
+        <div class="field"><label class="slider"><span>Volume</span><input type="range" id="set-volume" min="0" max="1" step="0.05"></label></div>
+      </div>
+      <div class="tab-body" data-tab-body="keys" hidden>
+        <div class="keys" id="set-keys"></div>
+        <p class="hint">Click a key, then press the new one. Esc cancels.</p>
+        <button class="ghost small" id="set-reset-keys">Restore default keys</button>
+      </div>
+      <div class="tab-body" data-tab-body="more" hidden>
+        <div class="field">
+          <span class="label">Online server</span>
+          <input type="text" id="set-server" placeholder="Same as this page" spellcheck="false" autocapitalize="off">
+        </div>
+        <div class="field">
+          <span class="label">ROM</span>
+          <p class="hint rom-line" id="set-rom-name"></p>
+          <div class="seg"><button class="ghost small" id="set-change-rom">Use a different ROM</button>
+          <button class="ghost small" id="set-forget">Forget the remembered ROM</button></div>
+        </div>
+        <div class="field about">
+          <span class="label">About</span>
+          <p class="hint"><b>Turbo <span id="app-version"></span></b> · public beta. Unofficial fan project, not affiliated with or endorsed by Capcom or Nintendo. Street Fighter is a trademark of Capcom; Super Nintendo is a trademark of Nintendo. Turbo includes no game data.</p>
+          <p class="hint">Emulation by Snes9x 2005 (non-commercial licence). Turbo's own code is MIT licensed. Nothing you do here is sent anywhere except online match traffic. <a href="https://github.com/" id="about-link" target="_blank" rel="noopener">Source, licences and legal notes</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
