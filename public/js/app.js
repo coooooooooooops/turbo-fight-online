@@ -324,6 +324,7 @@ async function openOnline(joinCode) {
 }
 
 async function connectOnline(role, code) {
+  if (!settings.server && !(await fetch('healthz').then(r => r.ok).catch(() => false))) { setStatus('Online play needs the Turbo server. Run "npm start" from the project and open the page it prints, or set a server address in Settings.', 'err'); return; }
   if (location.protocol === 'file:' && !settings.server) { setStatus('Online play needs the Turbo server. Run "npm start" and open the page it prints, or set a server in Settings.', 'err'); return; }
   setStatus('Connecting to server…');
   link = new OnlineLink(serverUrl());
@@ -412,6 +413,12 @@ function setupOnline() {
 async function main() {
   setupRomScreen(); setupMenu(); setupSettings(); setupOnline();
   input.attachTouch($('#touch'));
+  // Online play needs the Turbo server; detect when the page is hosted without it.
+  fetch('healthz').then(r => r.ok ? r.text() : '').catch(() => '').then(t => {
+    if (t.trim() === 'ok' || settings.server) return;
+    const card = document.querySelector('[data-mode=online] .mode-desc');
+    if (card) card.textContent = 'Needs the Turbo server (npm start). Online play is not available on this copy of the page.';
+  });
   // Pre-fetch the emulator core.
   fetch('core/turbo-core.wasm').then(r => r.arrayBuffer()).then(b => (wasmBytes = b)).catch(() => {});
   const saved = await recallRom();

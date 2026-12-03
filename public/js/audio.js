@@ -40,13 +40,34 @@ export class AudioOut {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx({ latencyHint: 'interactive' });
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-    await this.ctx.audioWorklet.addModule(url);
-    this.node = new AudioWorkletNode(this.ctx, 'turbo-out', { outputChannelCount: [2] });
+    try {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+      await this.ctx.audioWorklet.addModule(url);
+      this.node = new AudioWorkletNode(this.ctx, 'turbo-out', { outputChannelCount: [2] });
+    } catch {
+      this.node = this.scriptProcessorFallback(); // sandboxed pages may block worklet modules
+    }
     this.gain = this.ctx.createGain();
     this.gain.gain.value = this.volume;
     this.node.connect(this.gain).connect(this.ctx.destination);
     this.step = SRC_RATE / this.ctx.sampleRate;
+  }
+
+  scriptProcessorFallback() {
+    const sp = this.ctx.createScriptProcessor(1024, 0, 2);
+    const buf = new Float32Array(this.ctx.sampleRate * 2); let r = 0, w = 0, n = 0;
+    sp.port = { postMessage: d => {
+      if (d === 'clear') { r = w = n = 0; return; }
+      for (let i = 0; i < d.length; i++) { if (n === buf.length) { r = (r + 1) % buf.length; n--; } buf[w] = d[i]; w = (w + 1) % buf.length; n++; }
+    } };
+    sp.onaudioprocess = e => {
+      const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+      while (n > this.ctx.sampleRate * 2 * 0.2) { r = (r + 2) % buf.length; n -= 2; }
+      for (let i = 0; i < L.length; i++) {
+        if (n >= 2) { L[i] = buf[r]; R[i] = buf[r + 1]; r = (r + 2) % buf.length; n -= 2; } else L[i] = R[i] = 0;
+      }
+    };
+    return sp;
   }
 
   setVolume(v) { this.volume = v; if (this.gain) this.gain.gain.value = v; }
