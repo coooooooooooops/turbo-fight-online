@@ -18,6 +18,8 @@ The server refuses to serve ROM-like files.
 | **VS Online** | Room code / invite link. Direct WebRTC connection with rollback netcode, falling back to a server relay if peer-to-peer can't connect. Both players need the same ROM (verified by SHA-1 before the match). |
 | **Bot vs Bot** | Watch two bots fight, with separate difficulty settings. |
 
+**Game speed:** pick **Normal** or **Turbo** (0–4 stars) on the main menu; it applies to every mode. Online, the host's speed is used.
+
 Keyboard (rebindable in Settings): **P1** arrows to move, `A S D` punches, `Z X C` kicks, `Enter` start ·
 **P2** `I J K L` to move, `R T Y` punches, `F G H` kicks, `Backspace` start · `Esc` opens the menu.
 Gamepads use the SF layout (X/Y/RB punches, A/B/RT kicks). Touch controls appear on phones.
@@ -44,8 +46,10 @@ static files in `public/` can also go on any static host, with the server's URL 
   Turbo needs: two controllers, single-frame stepping, video/audio buffers, work-RAM access and
   save states. The built `public/core/turbo-core.wasm` is committed, so no toolchain is needed to run.
 - **Bot** (`public/js/bot.js`): reads the fighters' positions, states, health, character and
-  fireballs straight from game RAM (map in `docs/RAM.md`) and drives a controller. Difficulty
-  sets its reaction delay, block, anti-air and special-move rates. It handles the character
+  fireballs straight from game RAM (map in `docs/RAM.md`) and drives a controller. It plays like a
+  person: it commits to plans (walk in, back off, poke, special, jump in) and reacts once to each
+  thing the opponent starts, after a reaction delay. Difficulty sets that delay, how often it blocks,
+  anti-airs and punishes, and how quickly it decides. It handles the character
   select, records and handicap screens by itself, so it works anywhere in V.S. BATTLE.
 - **Netplay** (`public/js/netplay.js`): GGPO-style rollback. Inputs go over an unreliable data
   channel with redundancy. Missing remote input is predicted, and a misprediction rewinds via

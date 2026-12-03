@@ -9,25 +9,31 @@ const RETRO = { LP: 'Y', MP: 'X', HP: 'L', LK: 'B', MK: 'A', HK: 'R' };
 
 function template(style) {
   if (style === 'retro') return `
-    <div class="pad-half pad-left">
-      <button class="shoulder sh-l" data-act="HP"><span>L</span><small>HP</small></button>
-      <div class="snes-body"><div class="dpad-well"><div class="dpad cross" data-dpad>
-        <i class="arm up"></i><i class="arm down"></i><i class="arm left"></i><i class="arm right"></i><i class="hub"></i>
-      </div></div></div>
-    </div>
-    <div class="pad-mid">
-      <div class="snes-logo"><b></b><b></b><b></b><b></b></div>
-      <div class="pills"><button class="pill" data-act="SELECT"><span>SELECT</span></button><button class="pill" data-act="START"><span>START</span></button></div>
-      <button class="mini-menu" data-menu aria-label="Menu">≡</button>
-    </div>
-    <div class="pad-half pad-right">
-      <button class="shoulder sh-r" data-act="HK"><span>R</span><small>HK</small></button>
-      <div class="snes-body"><div class="face-well">
-        <button class="face fx" data-act="MP"><span>X</span><small>MP</small></button>
-        <button class="face fy" data-act="LP"><span>Y</span><small>LP</small></button>
-        <button class="face fa" data-act="MK"><span>A</span><small>MK</small></button>
-        <button class="face fb" data-act="LK"><span>B</span><small>LK</small></button>
-      </div></div>
+    <div class="snes">
+      <i class="snes-bridge"></i>
+      <div class="grp grp-l">
+        <button class="shoulder sh-l" data-act="HP"><span>L</span><small>HP</small></button>
+        <i class="lobe"></i>
+        <div class="dpad-zone"><i class="dpad-well"></i><div class="dpad cross" data-dpad>
+          <i class="arm up"></i><i class="arm down"></i><i class="arm left"></i><i class="arm right"></i><i class="hub"></i>
+        </div></div>
+      </div>
+      <div class="bridge-ui">
+        <span class="brand">TURBO</span>
+        <div class="pills"><button class="pill" data-act="SELECT"><span>SELECT</span></button><button class="pill" data-act="START"><span>START</span></button></div>
+        <button class="mini-menu" data-menu aria-label="Menu"><i></i><i></i><i></i></button>
+      </div>
+      <div class="grp grp-r">
+        <button class="shoulder sh-r" data-act="HK"><span>R</span><small>HK</small></button>
+        <i class="lobe"></i>
+        <div class="face-zone">
+          <i class="groove g-xa"></i><i class="groove g-yb"></i>
+          <button class="face fx" data-act="MP"><span>X</span></button><b class="flab lx">MP</b>
+          <button class="face fy" data-act="LP"><span>Y</span></button><b class="flab ly">LP</b>
+          <button class="face fa" data-act="MK"><span>A</span></button><b class="flab la">MK</b>
+          <button class="face fb" data-act="LK"><span>B</span></button><b class="flab lb">LK</b>
+        </div>
+      </div>
     </div>`;
   return `
     <div class="pad-half pad-left">
@@ -35,7 +41,7 @@ function template(style) {
     </div>
     <div class="pad-mid">
       <div class="pills"><button class="pill" data-act="SELECT"><span>SELECT</span></button><button class="pill" data-act="START"><span>START</span></button></div>
-      <button class="mini-menu" data-menu aria-label="Menu">≡</button>
+      <button class="mini-menu" data-menu aria-label="Menu"><i></i><i></i><i></i></button>
     </div>
     <div class="pad-half pad-right">
       <div class="glass-grid">
@@ -89,8 +95,8 @@ export class TouchPad {
     for (const b of this.buttons) {
       const r = b.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const rad = Math.max(r.width, r.height) / 2;
-      const d = Math.hypot(x - cx, y - cy) / rad;
+      // elliptical hit area matching each button's box (circles stay circles)
+      const d = Math.hypot((x - cx) / (r.width / 2), (y - cy) / (r.height / 2));
       if (d < 1.12) hits.push({ b, d });
     }
     hits.sort((p, q) => p.d - q.d);
@@ -103,7 +109,7 @@ export class TouchPad {
   down(e) {
     if (e.target.closest('[data-menu]')) return;
     e.preventDefault();
-    const onDpad = this.dpad && e.target.closest('[data-dpad], .dpad-well, .pad-left .snes-body');
+    const onDpad = this.dpad && e.target.closest('[data-dpad], .dpad-zone, .grp-l .lobe');
     try { this.root.setPointerCapture(e.pointerId); } catch {}
     if (onDpad) this.pointers.set(e.pointerId, { kind: 'dpad', mask: this.dpadMask(e.clientX, e.clientY) });
     else this.pointers.set(e.pointerId, { kind: 'btn', els: this.buttonsAt(e.clientX, e.clientY) });

@@ -1,6 +1,6 @@
 // Turbo app: screens, game loop, modes (Arcade, VS Local, VS Bot, VS Online, Bot vs Bot), profile.
 import { TurboCore } from './core.js';
-import { BOOT, CHARACTERS } from './sf2t.js';
+import { bootScript, CHARACTERS } from './sf2t.js';
 import { Bot, DIFFICULTY } from './bot.js';
 import { RollbackSession } from './netplay.js';
 import { OnlineLink } from './transport.js';
@@ -29,7 +29,7 @@ const settings = (() => {
   const defaults = {
     volume: 0.7, scanlines: false, aspect: 'tv', smooth: false, stats: true, motion: false,
     touch: 'auto', tstyle: 'glass', tsize: 1, topac: 0.55, haptics: true,
-    keys: structuredClone(DEFAULT_KEYS), server: '', botLevel: 1, botLevel2: 2, botSide: 0,
+    keys: structuredClone(DEFAULT_KEYS), server: '', botLevel: 1, botLevel2: 2, botSide: 0, speed: 't3',
   };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('turbo.settings') || '{}'); } catch {}
@@ -102,7 +102,7 @@ function setupRomScreen() {
 // ---------------------------------------------------------------- game runner
 class Game {
   constructor(o) {
-    Object.assign(this, { mode: o.mode, bots: o.bots || [null, null], boot: o.boot || 'none', localSides: o.localSides || [0], title: o.title || '' });
+    Object.assign(this, { mode: o.mode, bots: o.bots || [null, null], boot: o.boot || 'none', speed: o.speed || settings.speed, localSides: o.localSides || [0], title: o.title || '' });
     this.sessionOpts = o.session || null; this.session = null;
     this.running = false; this.paused = false; this.stalled = 0; this.saved = null;
     const human = this.localSides.length === 1 ? this.localSides[0] : null;
@@ -120,7 +120,7 @@ class Game {
   async start() {
     this.core = await TurboCore.create(wasmBytes);
     this.core.loadRom(rom.data);
-    for (const [a, b] of BOOT[this.boot]) this.core.frame(a, b, false);
+    for (const [a, b] of bootScript(this.boot, this.speed)) this.core.frame(a, b, false);
     if (this.sessionOpts) this.session = new RollbackSession({ ...this.sessionOpts, core: this.core });
     this.canvas = $('#screen'); this.ctx2d = this.canvas.getContext('2d'); this.img = this.ctx2d.createImageData(256, 224);
     this.draw();
@@ -271,8 +271,8 @@ function setupMenu() {
   const me = () => profile.get().name;
   for (const b of $$('.mode')) b.onclick = () => {
     const m = b.dataset.mode;
-    if (m === 'arcade') startGame({ mode: 'arcade', boot: 'none', localSides: [0], title: 'Arcade' }, [me(), 'CPU', 'ARCADE MODE']);
-    if (m === 'local') startGame({ mode: 'local', boot: 'vs', localSides: [0, 1], title: 'VS Local' }, ['Player 1', 'Player 2', 'V.S. BATTLE']);
+    if (m === 'arcade') startGame({ mode: 'arcade', boot: 'arcade', localSides: [0], title: 'Arcade' }, [me(), 'CPU', `Arcade · ${speedLabel(settings.speed)}`]);
+    if (m === 'local') startGame({ mode: 'local', boot: 'vs', localSides: [0, 1], title: 'VS Local' }, ['Player 1', 'Player 2', `V.S. Battle · ${speedLabel(settings.speed)}`]);
     if (m === 'bot' || m === 'watch') openBotSetup(m);
     if (m === 'online') openOnline();
   };
@@ -283,12 +283,12 @@ function setupMenu() {
     const L = DIFFICULTY;
     if (botMode === 'watch') {
       startGame({ mode: 'watch', boot: 'vs', localSides: [], title: 'Bot vs Bot', bots: [new Bot(0, settings.botLevel, seed), new Bot(1, settings.botLevel2, seed + 1)] },
-        [`Bot · ${L[settings.botLevel].name}`, `Bot · ${L[settings.botLevel2].name}`, 'EXHIBITION']);
+        [`Bot · ${L[settings.botLevel].name}`, `Bot · ${L[settings.botLevel2].name}`, `Exhibition · ${speedLabel(settings.speed)}`]);
     } else {
       const human = settings.botSide, botSide = 1 - human;
       const bots = [null, null]; bots[botSide] = new Bot(botSide, settings.botLevel, seed);
       const names = [me(), `Bot · ${L[settings.botLevel].name}`]; if (human === 1) names.reverse();
-      startGame({ mode: 'bot', boot: 'vs', localSides: [human], bots, title: `VS Bot · ${L[settings.botLevel].name}` }, [...names, 'V.S. BATTLE · PICK YOUR FIGHTER']);
+      startGame({ mode: 'bot', boot: 'vs', localSides: [human], bots, title: `VS Bot · ${L[settings.botLevel].name}` }, [...names, `Pick your fighter · ${speedLabel(settings.speed)}`]);
     }
   };
   $('#btn-pause').onclick = () => togglePause();
@@ -317,6 +317,26 @@ function updateControlsHint() {
   $('#controls-hint').textContent = `Keyboard: ${['UP', 'LEFT', 'DOWN', 'RIGHT'].map(a => keyLabel(k[a])).join(' ')} move · ${['LP', 'MP', 'HP'].map(a => keyLabel(k[a])).join(' ')} punch · ${['LK', 'MK', 'HK'].map(a => keyLabel(k[a])).join(' ')} kick · ${keyLabel(k.START)} start · Esc menu. Gamepads and touch work too.`;
 }
 
+// ---------------------------------------------------------------- game speed
+const SPEED_IDS = ['normal', 't0', 't1', 't2', 't3', 't4'];
+function speedLabel(sp) { return sp === 'normal' ? 'Normal' : `Turbo ${'★'.repeat(+sp.slice(1)) || '0'}`; }
+const SPEED_NOTE = { normal: 'Classic speed, like the original arcade game.', t0: 'Turbo with no stars: a touch faster than Normal.', t1: 'Turbo, a little faster.', t2: 'Turbo, faster.', t3: 'Turbo at the default speed.', t4: 'Fastest. Hyper fighting.' };
+function setSpeedLabels(text) { for (const el of document.querySelectorAll('[data-speed-label]')) el.textContent = text; }
+function renderSpeed() {
+  const sp = settings.speed, turbo = sp !== 'normal', stars = turbo ? +sp.slice(1) : -1;
+  for (const b of document.querySelectorAll('[data-speed]')) { const on = (b.dataset.speed === 'turbo') === turbo; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
+  document.getElementById('speed-stars').classList.toggle('off', !turbo);
+  for (const b of document.querySelectorAll('[data-stars]')) { const n = +b.dataset.stars; b.classList.toggle('lit', turbo && (n === 0 ? stars === 0 : n <= stars)); b.setAttribute('aria-checked', n === stars); }
+  document.getElementById('speed-note').textContent = SPEED_NOTE[sp];
+  setSpeedLabels(`Game speed: ${speedLabel(sp)} (change it on the main menu)`);
+}
+function setupSpeed() {
+  if (!SPEED_IDS.includes(settings.speed)) settings.speed = 't3';
+  for (const b of document.querySelectorAll('[data-speed]')) b.onclick = () => { settings.speed = b.dataset.speed === 'normal' ? 'normal' : (settings.lastTurbo || 't3'); saveSettings(); renderSpeed(); };
+  for (const b of document.querySelectorAll('[data-stars]')) b.onclick = () => { settings.speed = settings.lastTurbo = 't' + b.dataset.stars; saveSettings(); renderSpeed(); };
+  renderSpeed();
+}
+
 // ---------------------------------------------------------------- profile
 function renderProfileChip() {
   const p = profile.get();
@@ -335,7 +355,7 @@ function renderProfile() {
   requestAnimationFrame(() => ($('#pf-rank-bar').style.width = `${Math.round(r.progress * 100)}%`));
   const total = s.matches.w + s.matches.l, rate = total ? s.matches.w / total : 0;
   $('#pf-winrate').textContent = `${Math.round(rate * 100)}%`;
-  requestAnimationFrame(() => ($('#pf-ring').style.strokeDashoffset = String(314 * (1 - rate))));
+  requestAnimationFrame(() => ($('#pf-ring').style.width = `${Math.round(rate * 100)}%`));
   const stat = (v, l) => `<div class="stat"><b>${v}</b><small>${l}</small></div>`;
   $('#pf-stats').innerHTML = stat(total, 'matches') + stat(`${s.matches.w}–${s.matches.l}`, 'won–lost') + stat(s.rounds.w, 'rounds won') + stat(s.bestStreak, 'best streak') + stat(`${s.byMode.online.w}–${s.byMode.online.l}`, 'online') + stat(fmtTime(s.playMs), 'played');
   const bar = (label, w, l) => { const t = w + l || 1; return `<div class="brow"><span>${label}</span><span class="track"><i style="width:${w / t * 100}%"></i><i style="width:${l / t * 100}%"></i></span><span>${w}–${l}</span></div>`; };
@@ -442,6 +462,7 @@ function resetOnlineUi() {
   $('#online-start').hidden = true; $('#online-start').disabled = true; $('#online-delay-field').hidden = true;
   $('#vs-them').className = 'vs-card waiting'; $('#vs-them').innerHTML = '<span class="vs-av"></span><b>Waiting…</b><small>Share the code</small>';
   setStatus('');
+  renderSpeed();
 }
 async function openOnline(joinCode) {
   show('screen-online'); resetOnlineUi();
@@ -464,7 +485,7 @@ async function connectOnline(role, code) {
   link.addEventListener('open', e => {
     setStatus(`Connected (${e.detail === 'p2p' ? 'direct' : 'via server relay'}). Checking ROMs…`);
     const p = profile.get();
-    link.sendReliable({ t: 'hello', v: PROTOCOL, sha1: rom.sha1, name: p.name, avatar: p.avatar });
+    link.sendReliable({ t: 'hello', v: PROTOCOL, sha1: rom.sha1, name: p.name, avatar: p.avatar, speed: settings.speed });
   });
   link.addEventListener('peer-left', () => {
     if (game && game.session) { game.stop(); game = null; $('#pause').hidden = true; show('screen-online'); resetOnlineUi(); }
@@ -488,6 +509,7 @@ function onNetMessage(m) {
       $('#vs-them').className = 'vs-card'; $('#vs-them').innerHTML = vsCard(lobby.peer, lobby.role === 'host' ? 'Guest · P2' : 'Host · P1');
       if (m.sha1 !== rom.sha1) { setStatus('ROM mismatch: you need the same Street Fighter II Turbo (USA) dump as your opponent.', 'err'); return; }
       lobby.peerOk = true;
+      if (lobby.role !== 'host' && SPEED_IDS.includes(m.speed)) setSpeedLabels(`Game speed: ${speedLabel(m.speed)} (host's choice)`);
       if (lobby.role === 'host') {
         setStatus('Opponent connected. ROMs match. Measuring ping…', 'ok');
         $('#online-delay-field').hidden = false; $('#online-start').hidden = false;
@@ -503,10 +525,10 @@ function onNetMessage(m) {
       $('#online-start').disabled = false;
       break;
     }
-    case 'start': beginOnlineMatch(1, m.delay); break;
+    case 'start': beginOnlineMatch(1, m.delay, SPEED_IDS.includes(m.speed) ? m.speed : 't3'); break;
   }
 }
-function beginOnlineMatch(side, delay) {
+function beginOnlineMatch(side, delay, speed = settings.speed) {
   const session = {
     side, delay, maxRollback: 10,
     send: m => link.sendFast(m), sendReliable: m => link.sendReliable(m),
@@ -514,7 +536,7 @@ function beginOnlineMatch(side, delay) {
     onResynced: () => toast('Resynchronised with opponent'),
   };
   const names = [profile.get().name, lobby?.peer?.name || 'Rival']; if (side === 1) names.reverse();
-  startGame({ mode: 'online', boot: 'vs', session, localSides: [side], title: `Online · ${lobby?.peer?.name || 'Rival'}` }, [...names, 'ONLINE · ROLLBACK']);
+  startGame({ mode: 'online', boot: 'vs', speed, session, localSides: [side], title: `Online · ${lobby?.peer?.name || 'Rival'}` }, [...names, `Online · ${speedLabel(speed)}`]);
 }
 function setupOnline() {
   $('#online-host').onclick = () => connectOnline('host');
@@ -529,7 +551,7 @@ function setupOnline() {
     if (!lobby?.peerOk) return;
     const v = segValue($('#online-delay'));
     const delay = v === 'auto' ? (lobby.autoDelay ?? 2) : +v;
-    link.sendReliable({ t: 'start', delay });
+    link.sendReliable({ t: 'start', delay, speed: settings.speed });
     beginOnlineMatch(0, delay);
   };
 }
@@ -537,7 +559,7 @@ function setupOnline() {
 // ---------------------------------------------------------------- boot
 async function main() {
   backdrop = new Backdrop($('#backdrop'));
-  setupRomScreen(); setupMenu(); setupSettings(); setupOnline(); setupProfile();
+  setupRomScreen(); setupMenu(); setupSettings(); setupOnline(); setupProfile(); setupSpeed();
   touchpad = new TouchPad($('#touch'), input, { onMenu: () => togglePause() });
   touchpad.setStyle(settings.tstyle);
   new NavPad({

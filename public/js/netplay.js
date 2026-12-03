@@ -163,7 +163,7 @@ export class RollbackSession {
       case 'pong': this.rtt = this.rtt ? this.rtt * 0.8 + (Date.now() - m.at) * 0.2 : Date.now() - m.at; break;
       case 'h': if (m.e === this.epoch) { this.peerHashes = this.peerHashes || new Map(); this.peerHashes.set(m.f, m.h); this.checkHash(m.f); } break;
       case 'resync': this.applyResync(m); break;
-      case 'resync-ok': if (m.e === this.epoch && this.pendingResync) { this.core.loadState(this.pendingResync.state); this.resetAt(this.pendingResync.frame); this.pendingResync = null; this.onResynced(); } break;
+      case 'resync-ok': if (m.e === this.epoch && this.pendingResync) { this.pendingResync = null; this.paused = false; this.onResynced(); } break;
     }
   }
 
@@ -181,10 +181,13 @@ export class RollbackSession {
   // Host-authoritative recovery: host pauses and ships its current state to the guest.
   startResync() {
     if (this.rollbackTo !== null) this.doRollback();
-    this.paused = true;
     this.epoch++;
     const state = this.core.saveState();
-    this.pendingResync = { frame: this.frame, state };
+    // Reset now, not when the guest confirms: the guest resumes as soon as it has the state,
+    // and inputs it sends in the new epoch must not be thrown away by a later reset.
+    this.resetAt(this.frame);
+    this.paused = true;
+    this.pendingResync = { frame: this.frame };
     this.sendReliable({ t: 'resync', e: this.epoch, frame: this.frame, state: toB64(state) });
   }
   applyResync(m) {

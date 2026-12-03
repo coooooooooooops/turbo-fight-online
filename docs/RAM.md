@@ -20,3 +20,10 @@ headless core (`tools/`).
 
 Screen flow notes: the win/loss records screen after a V.S. match waits for **Start**; the
 handicap screen is accepted with **Start**; the character select confirms with any punch/kick.
+
+## Title menu and game speed
+
+After the intro, the title menu lists **TURBO** (with 0–4 speed stars, cursor starts on TURBO ★★★),
+**NORMAL** and **OPTION**. Right cycles the stars 3 → 4 → 0 → 1 → 2. `bootScript(target, speed)` in
+`public/js/sf2t.js` drives this menu deterministically, so both online peers boot into the same speed
+(the host's choice is sent with the `start` message).

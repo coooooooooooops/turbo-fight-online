@@ -1,9 +1,10 @@
 // Player profile + stats. Stored locally now; CloudSync is the placeholder to wire up later.
 import { readGame, CHARACTERS } from './sf2t.js';
+import { emblem } from './pixel.js';
 
 const KEY = 'turbo.profile';
 export const AVATAR_GLYPHS = ['bolt', 'fist', 'star', 'flame', 'wave', 'crown', 'skull', 'moon'];
-export const AVATAR_COLORS = ['#ff4d3d', '#ffb02e', '#3ddc84', '#3db8ff', '#9b6bff', '#ff5fa2', '#f2f2f2', '#2ee6d6'];
+export const AVATAR_COLORS = ['#e02818', '#f88818', '#f8d830', '#48c838', '#3870f8', '#58d8f8', '#a050e8', '#f8f8f8'];
 export const RANKS = [
   { name: 'Rookie', at: 0 }, { name: 'Street Fighter', at: 5 }, { name: 'Warrior', at: 15 },
   { name: 'Champion', at: 35 }, { name: 'Grand Master', at: 75 }, { name: 'Turbo Legend', at: 150 },
@@ -134,20 +135,6 @@ export class MatchTracker {
 export function charName(id) { return CHARACTERS[id] ?? '—'; }
 
 export function avatarSvg(av, size = 64) {
-  const glyphs = {
-    bolt: 'M35 8 18 36h12l-4 20 20-30H34z',
-    fist: 'M18 28c0-4 3-6 6-6h4v-4c0-3 2-5 5-5s5 2 5 5v1c1-2 3-3 5-2 3 1 4 3 3 6l-2 13c-1 6-6 11-12 11h-4c-6 0-10-5-10-11z',
-    star: 'M32 8l6.5 15 16 1.4-12.2 10.6 3.7 15.8L32 42.6 18 50.8l3.7-15.8L9.5 24.4l16-1.4z',
-    flame: 'M32 6c6 10 16 16 16 30a16 16 0 0 1-32 0c0-8 4-12 8-16 0 6 3 9 6 9-2-8 0-15 2-23z',
-    wave: 'M8 38c8-14 16-14 24 0s16 14 24 0v12H8z M8 26c8-12 16-12 24 0s16 12 24 0',
-    crown: 'M10 44l-2-24 12 10 12-16 12 16 12-10-2 24z M12 48h40v6H12z',
-    skull: 'M32 8c-12 0-20 8-20 19 0 7 3 11 7 14v8h26v-8c4-3 7-7 7-14C52 16 44 8 32 8zm-8 26a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm16 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10z',
-    moon: 'M40 8a24 24 0 1 0 16 38A20 20 0 0 1 40 8z',
-  };
-  const c = av.color;
-  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
-    <defs><linearGradient id="avg-${av.glyph}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></linearGradient></defs>
-    <path d="M32 2l26 15v30L32 62 6 47V17z" fill="#1d0f1f" stroke="url(#avg-${av.glyph})" stroke-width="3"/>
-    <path d="${glyphs[av.glyph] || glyphs.bolt}" fill="${c}" transform="translate(9.6 9.6) scale(.7)"/>
-  </svg>`;
+  const a = av || {};
+  return emblem(AVATAR_GLYPHS.includes(a.glyph) ? a.glyph : 'bolt', AVATAR_COLORS.includes(a.color) ? a.color : AVATAR_COLORS[0], size);
 }

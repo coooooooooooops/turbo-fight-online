@@ -5,7 +5,7 @@ import { BOOT, readGame, CHARACTERS } from '../public/js/sf2t.js';
 const [rom, frames = 20000, l1 = 2, l2 = 2, outDir] = process.argv.slice(2);
 const core = await boot(rom);
 for (const [a, b] of BOOT.vs) core.frame(a, b, false);
-const bots = [new Bot(0, +l1, 1), new Bot(1, +l2, 2)];
+const bots = [new Bot(0, +l1, +(process.env.SEED||1)), new Bot(1, +l2, +(process.env.SEED||1) + 1)];
 let wasFight = false, shots = 0, rounds = 0;
 const t = performance.now();
 for (let f = 0; f < +frames; f++) {

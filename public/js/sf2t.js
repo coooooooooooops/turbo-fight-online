@@ -65,10 +65,30 @@ function script(src) {
   }
   return out;
 }
+// Game speed, chosen on the title menu: TURBO with 0-4 stars (cursor starts on TURBO ***),
+// or NORMAL. Right cycles the stars 3 -> 4 -> 0 -> 1 -> 2.
+export const SPEEDS = [
+  { id: 'normal', label: 'Normal', short: 'Normal' },
+  { id: 't0', label: 'Turbo', stars: 0, short: 'Turbo 0' },
+  { id: 't1', label: 'Turbo', stars: 1, short: 'Turbo 1' },
+  { id: 't2', label: 'Turbo', stars: 2, short: 'Turbo 2' },
+  { id: 't3', label: 'Turbo', stars: 3, short: 'Turbo 3' },
+  { id: 't4', label: 'Turbo', stars: 4, short: 'Turbo 4' },
+];
+function speedSteps(speed) {
+  if (speed === 'normal') return 'DOWN*3,wait*20,';
+  const stars = +String(speed ?? 't3').replace('t', '');
+  const rights = (stars - 3 + 5) % 5;
+  return 'RIGHT*3,wait*16,'.repeat(rights);
+}
+// Title -> speed -> V.S. BATTLE character select, or -> GAME START (arcade)
+export function bootScript(target, speed = 't3') {
+  if (target === 'none') return [];
+  const head = 'wait*400,START*3,wait*200,START*3,wait*90,' + speedSteps(speed) + 'START*3,wait*60,';
+  return script(head + (target === 'vs' ? 'DOWN*3,wait*20,START*3,wait*120' : 'START*3,wait*60'));
+}
 export const BOOT = {
   none: [],
-  // Title -> TURBO -> V.S. BATTLE character select
-  vs: script('wait*400,START*3,wait*200,START*3,wait*90,START*3,wait*60,DOWN*3,wait*20,START*3,wait*120'),
-  // Title -> TURBO -> GAME START (arcade / challenge mode)
-  arcade: script('wait*400,START*3,wait*200,START*3,wait*90,START*3,wait*60'),
+  vs: bootScript('vs', 't3'),
+  arcade: bootScript('arcade', 't3'),
 };
