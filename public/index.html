@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turbo</title>
+<meta name="description" content="Play your own copy of Street Fighter II Turbo (SNES) in the browser, with online VS and a VS-mode bot.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/turbo.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ROM gate -->
+  <section class="screen" id="screen-rom" hidden>
+    <div class="panel narrow">
+      <h1 class="logo">TURBO</h1>
+      <p class="lede">Turbo plays <strong>your own copy</strong> of <em>Street Fighter II Turbo</em> for the Super Nintendo (USA). No game data ships with Turbo. Your ROM is read in this browser and never uploaded.</p>
+      <label class="drop" id="rom-drop">
+        <input type="file" id="rom-input" accept=".smc,.sfc,.swc,.fig,.zip" hidden>
+        <span class="drop-title">Choose your ROM</span>
+        <span class="drop-sub">.smc, .sfc or .zip. You can also drag the file here.</span>
+      </label>
+      <label class="check"><input type="checkbox" id="rom-remember" checked> Remember it on this device</label>
+      <p class="error" id="rom-error" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- Main menu -->
+  <section class="screen" id="screen-menu" hidden>
+    <header class="topbar">
+      <h1 class="logo small">TURBO</h1>
+      <div class="rom-chip" id="rom-chip" title="Loaded ROM"></div>
+      <button class="ghost" id="btn-settings">Settings</button>
+    </header>
+    <div class="modes">
+      <button class="mode" data-mode="arcade">
+        <span class="mode-name">Arcade</span>
+        <span class="mode-desc">The original single-player mode against the game's own CPU.</span>
+      </button>
+      <button class="mode" data-mode="local">
+        <span class="mode-name">VS Local</span>
+        <span class="mode-desc">Two players on one device, using keyboard and gamepads.</span>
+      </button>
+      <button class="mode accent" data-mode="bot">
+        <span class="mode-name">VS Bot</span>
+        <span class="mode-desc">V.S. Battle mode against the Turbo bot. Pick a difficulty and a side.</span>
+      </button>
+      <button class="mode accent" data-mode="online">
+        <span class="mode-name">VS Online</span>
+        <span class="mode-desc">Play a friend over the internet with rollback netcode. Each player needs their own ROM.</span>
+      </button>
+      <button class="mode" data-mode="watch">
+        <span class="mode-name">Bot vs Bot</span>
+        <span class="mode-desc">Watch two bots fight in V.S. Battle mode.</span>
+      </button>
+    </div>
+    <p class="hint" id="controls-hint"></p>
+  </section>
+
+  <!-- Bot setup -->
+  <section class="screen" id="screen-bot" hidden>
+    <div class="panel narrow">
+      <h2 id="bot-title">VS Bot</h2>
+      <div class="field" id="bot-side-field">
+        <span class="label">You play as</span>
+        <div class="seg" id="bot-side">
+          <button data-v="0" class="on">Player 1</button><button data-v="1">Player 2</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="bot-level-label">Bot difficulty</span>
+        <div class="seg" id="bot-level"></div>
+      </div>
+      <div class="field" id="bot-level2-field" hidden>
+        <span class="label">Player 2 bot difficulty</span>
+        <div class="seg" id="bot-level2"></div>
+      </div>
+      <p class="hint">Turbo skips to the V.S. Battle character select. The bot picks its own fighter.</p>
+      <div class="row">
+        <button class="ghost" data-back>Back</button>
+        <button class="primary" id="bot-go">Fight</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Online lobby -->
+  <section class="screen" id="screen-online" hidden>
+    <div class="panel narrow">
+      <h2>VS Online</h2>
+      <div id="online-choose">
+        <button class="primary wide" id="online-host">Create a room</button>
+        <div class="or">or join one</div>
+        <form class="join" id="online-join-form">
+          <input id="online-code" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code">
+          <button class="primary" type="submit">Join</button>
+        </form>
+      </div>
+      <div id="online-wait" hidden>
+        <p class="label">Room code</p>
+        <div class="code" id="online-room-code">-----</div>
+        <button class="ghost small" id="online-copy">Copy invite link</button>
+        <div class="field" id="online-delay-field" hidden>
+          <span class="label">Input delay</span>
+          <div class="seg" id="online-delay">
+            <button data-v="auto" class="on">Auto</button><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button>
+          </div>
+        </div>
+      </div>
+      <p class="status" id="online-status" role="status"></p>
+      <div class="row">
+        <button class="ghost" id="online-back">Back</button>
+        <button class="primary" id="online-start" hidden disabled>Start match</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section class="screen" id="screen-game" hidden>
+    <div class="stage" id="stage">
+      <canvas id="screen" width="256" height="224"></canvas>
+      <div class="scanlines" id="scanlines"></div>
+      <div class="hud" id="hud"></div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+    <div class="touch" id="touch" hidden>
+      <div class="dpad" data-touch-dpad><span></span></div>
+      <div class="tbtns">
+        <button data-touch-btn="LP">LP</button><button data-touch-btn="MP">MP</button><button data-touch-btn="HP">HP</button>
+        <button data-touch-btn="LK">LK</button><button data-touch-btn="MK">MK</button><button data-touch-btn="HK">HK</button>
+      </div>
+      <button class="tstart" data-touch-btn="START">START</button>
+    </div>
+    <button class="pause-btn" id="btn-pause" aria-label="Menu">❚❚</button>
+    <div class="overlay" id="pause" hidden>
+      <div class="panel narrow">
+        <h2 id="pause-title">Paused</h2>
+        <div class="field" id="pause-bot" hidden>
+          <span class="label">Bot difficulty</span>
+          <div class="seg" id="pause-bot-level"></div>
+        </div>
+        <div class="stack">
+          <button class="primary" id="p-resume">Resume</button>
+          <button id="p-save" class="offline-only">Save state</button>
+          <button id="p-load" class="offline-only">Load state</button>
+          <button id="p-reset" class="offline-only">Reset</button>
+          <button id="p-settings">Settings</button>
+          <button class="danger" id="p-quit">Quit to menu</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <div class="overlay" id="settings" hidden>
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="field">
+        <span class="label">Volume</span>
+        <input type="range" id="set-volume" min="0" max="1" step="0.05">
+      </div>
+      <div class="field two">
+        <label class="check"><input type="checkbox" id="set-scanlines"> Scanlines</label>
+        <label class="check"><input type="checkbox" id="set-aspect"> 4:3 picture (as on a TV)</label>
+        <label class="check"><input type="checkbox" id="set-stats"> Show netplay stats</label>
+        <label class="check"><input type="checkbox" id="set-touch"> On-screen touch controls</label>
+      </div>
+      <div class="field">
+        <span class="label">Keyboard controls</span>
+        <div class="keys" id="set-keys"></div>
+        <p class="hint">Click a key to rebind it, then press the new key (Esc cancels). Gamepads are detected automatically. SF layout: X/Y/RB are punches and A/B/RT are kicks.</p>
+      </div>
+      <div class="field">
+        <span class="label">Online server</span>
+        <input type="text" id="set-server" placeholder="Same as this page" spellcheck="false">
+      </div>
+      <div class="field">
+        <button class="ghost small" id="set-forget">Forget the remembered ROM</button>
+        <button class="ghost small" id="set-reset-keys">Restore default keys</button>
+      </div>
+      <div class="row"><button class="primary" id="set-close">Done</button></div>
+    </div>
+  </div>
+
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
