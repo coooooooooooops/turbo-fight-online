@@ -92,8 +92,8 @@ everything works, including VS Online between players who can reach it.
 ### Hosting for free
 
 - **Everything except VS Online:** the `public/` folder is a static site. The included workflow
-  (`.github/workflows/pages.yml`) can publish it to **GitHub Pages** for free: in the repository
-  settings, set Pages to deploy from GitHub Actions.
+  (`.github/workflows/pages.yml`) publishes it to a `gh-pages` branch on every push to `main`, and
+  **GitHub Pages** serves that branch for free (Settings → Pages → Deploy from a branch → `gh-pages`).
 - **VS Online:** needs `server/server.js` running somewhere both players can reach (it handles room
   codes, WebRTC signaling and the relay fallback). Any Node host works; set `PORT` if the host asks.
   Then enter its address under **Settings → More → Online server** on the static site.
