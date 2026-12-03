@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { createServer } from '../server/server.js';
-const ROM = process.env.TURBO_ROM, OUT = process.argv[2] || '.';
+const ROM = process.env.TURBO_ROM, OUT = process.argv[2] || (await import('node:os')).tmpdir();
 const server = createServer(); await new Promise(r => server.listen(8099, r));
 const url = 'http://localhost:8099/';
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });

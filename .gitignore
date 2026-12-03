@@ -6,3 +6,8 @@ core/snes9x2005/
 *.fig
 *.state
 roms/
+
+# screenshots and release files never belong in the repo (game frames are Capcom art)
+/*.png
+*.zip
+dist/

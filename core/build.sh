@@ -4,7 +4,8 @@
 set -e
 cd "$(dirname "$0")"
 S=snes9x2005
-[ -d $S ] || git clone --depth 1 https://github.com/libretro/snes9x2005.git $S
+REV=a79dfe9047e7fec58808aefe48ad2bf499c7af11   # snes9x2005 commit used for the release build
+if [ ! -d $S ]; then git clone https://github.com/libretro/snes9x2005.git $S && git -C $S checkout -q $REV; fi
 SRC="c4.c c4emu.c cheats2.c cheats.c clip.c cpu.c cpuexec.c cpuops.c data.c dma.c dsp1.c fxemu.c fxinst.c gfx.c getset.c globals.c memmap.c obc1.c ppu.c sa1.c sa1cpu.c sdd1.c sdd1emu.c seta010.c seta011.c seta018.c seta.c spc7110.c spc7110dec.c srtc.c tile.c apu.c soundux.c spc700.c"
 FILES=""
 for f in $SRC; do FILES="$FILES $S/source/$f"; done
