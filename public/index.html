@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Turbo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;700&display=swap">
@@ -217,7 +220,6 @@
       <div class="stage" id="stage">
         <canvas id="screen" width="256" height="224"></canvas>
         <div class="scanlines" id="scanlines"></div>
-        <div class="toast" id="toast" hidden></div>
         <div class="round-pop" id="round-pop" hidden></div>
       </div>
       <div class="touch" id="touch" hidden></div>
@@ -255,9 +257,10 @@
       <div class="set-head">
         <h2>Settings</h2>
         <div class="tabs" role="tablist" id="set-tabs">
-          <button role="tab" data-tab="controls" class="on">Controls</button>
+          <button role="tab" data-tab="controls" class="on">Touch</button>
+          <button role="tab" data-tab="pad">Gamepad</button>
+          <button role="tab" data-tab="keys">Keys</button>
           <button role="tab" data-tab="display">Display</button>
-          <button role="tab" data-tab="keys">Keyboard</button>
           <button role="tab" data-tab="more">More</button>
         </div>
       </div>
@@ -278,10 +281,23 @@
           <label class="slider"><span>Opacity</span><input type="range" id="set-opacity" min="0.25" max="1" step="0.05"></label>
         </div>
         <label class="check"><input type="checkbox" id="set-haptics"><span class="box"></span> Vibrate on press (where supported)</label>
+      </div>
+      <div class="tab-body" data-tab-body="pad" hidden>
         <div class="field">
-          <span class="label">Gamepads</span>
-          <p class="hint" id="set-pads">No gamepad detected. Press any button on one to connect it.</p>
+          <span class="label">Controllers</span>
+          <ul class="pad-list" id="set-pads"></ul>
+          <button class="ghost small" id="set-pad-swap" hidden>Swap Player 1 and Player 2</button>
         </div>
+        <div class="field">
+          <span class="label">Button layout</span>
+          <div class="seg" id="set-pad-preset"></div>
+          <p class="hint" id="set-pad-note"></p>
+        </div>
+        <div class="padmap" id="set-padmap"></div>
+        <p class="hint">Select a button above, then press the controller button you want. The d-pad and left stick always move.</p>
+        <label class="check"><input type="checkbox" id="set-rumble"><span class="box"></span> Rumble when you get hit</label>
+        <label class="check"><input type="checkbox" id="set-pad-hide"><span class="box"></span> Hide touch controls while a controller is in use</label>
+        <p class="hint">In menus: d-pad moves, A (✕) selects, B (○) goes back, Start confirms. In a match, View/Share or Home opens the menu.</p>
       </div>
       <div class="tab-body" data-tab-body="display" hidden>
         <div class="field">
@@ -292,6 +308,7 @@
         <label class="check"><input type="checkbox" id="set-smooth"><span class="box"></span> Smooth scaling</label>
         <label class="check"><input type="checkbox" id="set-stats"><span class="box"></span> Show netplay stats</label>
         <label class="check"><input type="checkbox" id="set-motion"><span class="box"></span> Reduce menu animations</label>
+        <label class="check"><input type="checkbox" id="set-autofull"><span class="box"></span> Go fullscreen when a phone or tablet is turned sideways</label>
         <div class="field"><label class="slider"><span>Volume</span><input type="range" id="set-volume" min="0" max="1" step="0.05"></label></div>
       </div>
       <div class="tab-body" data-tab-body="keys" hidden>
@@ -315,6 +332,7 @@
   </div>
 
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

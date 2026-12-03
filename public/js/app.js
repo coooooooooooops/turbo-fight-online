@@ -1,10 +1,11 @@
 // Turbo app: screens, game loop, modes (Arcade, VS Local, VS Bot, VS Online, Bot vs Bot), profile.
 import { TurboCore } from './core.js';
-import { bootScript, CHARACTERS } from './sf2t.js';
+import { bootScript, CHARACTERS, readPlayer } from './sf2t.js';
 import { Bot, DIFFICULTY } from './bot.js';
 import { RollbackSession } from './netplay.js';
 import { OnlineLink } from './transport.js';
-import { Input, DEFAULT_KEYS, ACTIONS, ACTION_LABEL, keyLabel } from './input.js';
+import { Input, DEFAULT_KEYS, DEFAULT_PAD, PAD_PRESETS, PAD_ACTIONS, ACTIONS, ACTION_LABEL, keyLabel, buttonName, padFamily, padName } from './input.js';
+import { AutoFullscreen, enterFullscreen, exitFullscreen, isFullscreen } from './screenfit.js';
 import { AudioOut } from './audio.js';
 import { readRomFile, inspectRom, rememberRom, recallRom, forgetRom } from './romfile.js';
 import { Backdrop, ART, vsSplash } from './art.js';
@@ -30,23 +31,29 @@ const settings = (() => {
     volume: 0.7, scanlines: false, aspect: 'tv', smooth: false, stats: true, motion: false,
     touch: 'auto', tstyle: 'glass', tsize: 1, topac: 0.55, haptics: true,
     keys: structuredClone(DEFAULT_KEYS), server: '', botLevel: 1, botLevel2: 2, botSide: 0, speed: 't3',
+    pad: structuredClone(DEFAULT_PAD), autoFull: true,
   };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('turbo.settings') || '{}'); } catch {}
   if (typeof saved.touch === 'boolean') saved.touch = saved.touch ? 'on' : 'off';
   if (typeof saved.aspect === 'boolean') saved.aspect = saved.aspect ? 'tv' : 'pixel';
-  return { ...defaults, ...saved };
+  const pad = { ...defaults.pad, ...(saved.pad || {}) };
+  pad.map = { ...defaults.pad.map, ...((saved.pad && saved.pad.map) || {}) };
+  return { ...defaults, ...saved, pad };
 })();
 function saveSettings() { try { localStorage.setItem('turbo.settings', JSON.stringify(settings)); } catch {} }
 
-const input = new Input(settings.keys);
+const input = new Input(settings.keys, settings.pad);
 const audio = new AudioOut();
 audio.setVolume(settings.volume);
 const profile = new ProfileStore();
 let rom = null, wasmBytes = null, game = null, link = null, backdrop = null, touchpad = null;
+const autoFull = new AutoFullscreen({ active: () => settings.autoFull && current === 'screen-game', notify: (t, ms) => toast(t, ms), entered: () => { $('#toast').hidden = true; } });
 
 const coarse = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches;
-const touchEnabled = () => settings.touch === 'on' || (settings.touch === 'auto' && coarse());
+// While someone plays on a controller, Auto hides the touch controls until the screen is touched again.
+let padActive = false;
+const touchEnabled = () => settings.touch === 'on' || (settings.touch === 'auto' && coarse() && !(padActive && settings.pad.hideTouch));
 
 // ---------------------------------------------------------------- screens
 let current = null;
@@ -127,6 +134,7 @@ class Game {
     $('#gb-title').textContent = this.title;
     show('screen-game');
     applyView();
+    if (settings.autoFull) autoFull.check();
     audio.clear();
     this.running = true; this.last = performance.now(); this.acc = 0; this.playClock = performance.now();
     this.raf = requestAnimationFrame(t => this.loop(t));
@@ -159,7 +167,19 @@ class Game {
     this.core.frame(this.padFor(0), this.padFor(1), render);
     audio.push(this.core.audio());
     if (this.tracker) this.tracker.update(this.core);
+    this.feel();
     return true;
+  }
+  // Controller rumble when a local human loses health.
+  feel() {
+    if (!settings.pad.rumble || !this.localSides.length) return;
+    const solo = this.localSides.length === 1;
+    this.lastHp = this.lastHp || [0, 0];
+    for (const side of this.localSides) {
+      const hp = readPlayer(this.core, side).health, drop = this.lastHp[side] - hp;
+      this.lastHp[side] = hp;
+      if (drop > 0 && drop < 100) input.rumble(solo ? 0 : side, 0.35 + Math.min(drop, 40) / 60, 90 + Math.min(drop, 40) * 4, solo);
+    }
   }
   netTick(render) {
     const s = this.session;
@@ -169,6 +189,7 @@ class Game {
     this.stalled = 0;
     audio.push(this.core.audio());
     if (this.tracker) this.tracker.update(this.core);
+    this.feel();
     return true;
   }
   draw() { this.img.data.set(this.core.framebuffer()); this.ctx2d.putImageData(this.img, 0, 0); }
@@ -187,6 +208,8 @@ class Game {
 
 async function startGame(opts, splash) {
   if (game) game.stop();
+  // Still inside the tap that started the match, so the browser allows fullscreen.
+  if (settings.autoFull && autoFull.touchDevice() && autoFull.landscape.matches) enterFullscreen();
   await audio.start().catch(() => {});
   if (!wasmBytes) wasmBytes = await (await fetch('core/turbo-core.wasm')).arrayBuffer();
   const splashDone = splash ? vsSplash(...splash) : Promise.resolve();
@@ -203,7 +226,7 @@ function quitGame() {
   game = null;
   $('#pause').hidden = true;
   if (link) { link.sendReliable({ t: 'bye' }); link.close(); link = null; }
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  autoFull.disarm(); exitFullscreen();
   show('screen-menu');
 }
 function togglePause(force) {
@@ -307,14 +330,17 @@ function setupMenu() {
   updateControlsHint();
 }
 async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); try { await screen.orientation.lock('landscape'); } catch {} }
-  } catch { toast('Fullscreen is not available here'); }
+  if (isFullscreen()) return exitFullscreen();
+  if (!(await enterFullscreen({ lock: true }))) toast(/iPhone|iPod/.test(navigator.userAgent) ? 'On iPhone: Share, then Add to Home Screen, for fullscreen' : 'Fullscreen is not available here');
 }
 function updateControlsHint() {
-  const k = settings.keys[0];
-  $('#controls-hint').textContent = `Keyboard: ${['UP', 'LEFT', 'DOWN', 'RIGHT'].map(a => keyLabel(k[a])).join(' ')} move · ${['LP', 'MP', 'HP'].map(a => keyLabel(k[a])).join(' ')} punch · ${['LK', 'MK', 'HK'].map(a => keyLabel(k[a])).join(' ')} kick · ${keyLabel(k.START)} start · Esc menu. Gamepads and touch work too.`;
+  const k = settings.keys[0], gp = input.pads()[0];
+  if (gp) {
+    const f = padFamily(gp), m = settings.pad.map, n = a => buttonName(m[a], f);
+    $('#controls-hint').textContent = `Controller: d-pad or stick to move · ${['LP', 'MP', 'HP'].map(n).join(' ')} punch · ${['LK', 'MK', 'HK'].map(n).join(' ')} kick · ${n('START')} start · ${buttonName(8, f)} menu.`;
+    return;
+  }
+  $('#controls-hint').textContent = `Keyboard: ${['UP', 'LEFT', 'DOWN', 'RIGHT'].map(a => keyLabel(k[a])).join(' ')} move · ${['LP', 'MP', 'HP'].map(a => keyLabel(k[a])).join(' ')} punch · ${['LK', 'MK', 'HK'].map(a => keyLabel(k[a])).join(' ')} kick · ${keyLabel(k.START)} start · Esc menu. Controllers and touch work too.`;
 }
 
 // ---------------------------------------------------------------- game speed
@@ -405,12 +431,61 @@ function openSettings() {
   $('#set-size').value = settings.tsize; $('#set-opacity').value = settings.topac; $('#set-haptics').checked = settings.haptics;
   $('#set-volume').value = settings.volume; $('#set-scanlines').checked = settings.scanlines; $('#set-smooth').checked = settings.smooth;
   $('#set-stats').checked = settings.stats; $('#set-motion').checked = settings.motion; $('#set-server').value = settings.server;
-  renderKeys(); renderPads();
+  $('#set-autofull').checked = settings.autoFull; $('#set-rumble').checked = settings.pad.rumble; $('#set-pad-hide').checked = settings.pad.hideTouch;
+  renderKeys(); renderPads(); renderPadMap();
   $('#settings').hidden = false;
+  padTester();
 }
 function renderPads() {
-  const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean);
-  $('#set-pads').textContent = pads.length ? pads.map((p, i) => `Player ${i + 1}: ${p.id.replace(/\(.*?\)/g, '').trim() || 'Gamepad'}`).join(' · ') : 'No gamepad detected. Press any button on one to connect it.';
+  const pads = input.pads();
+  $('#set-pads').innerHTML = pads.length
+    ? pads.map((p, i) => `<li><span class="pad-slot p${Math.min(i, 2) + 1}">${i < 2 ? `P${i + 1}` : '—'}</span><span class="pad-name">${esc(padName(p))}</span><span class="pad-rumble">${p.vibrationActuator ? 'Rumble' : ''}</span></li>`).join('')
+    : '<li class="empty">No controller found. Connect one by USB or Bluetooth, then press any button on it.</li>';
+  $('#set-pad-swap').hidden = pads.length < 2;
+  if (!$('#settings').hidden) renderPadMap();
+  updateControlsHint();
+}
+function renderPadMap() {
+  const fam = padFamily(input.pads()[0]);
+  const pd = settings.pad;
+  const presets = [...Object.entries(PAD_PRESETS).map(([id, p]) => [id, p.name]), ['custom', 'Custom']];
+  buildSeg($('#set-pad-preset'), presets, pd.preset, v => {
+    if (v !== 'custom') { pd.map = { ...PAD_PRESETS[v].map }; }
+    pd.preset = v; saveSettings(); renderPadMap(); updateControlsHint();
+  });
+  $('#set-pad-note').textContent = pd.preset === 'custom' ? 'Your own layout.' : PAD_PRESETS[pd.preset].note;
+  const el = $('#set-padmap'); el.innerHTML = '';
+  for (const a of PAD_ACTIONS) {
+    const row = document.createElement('div'); row.className = 'pm-row'; row.dataset.action = a;
+    const lab = document.createElement('span'); lab.className = 'pm-label'; lab.textContent = ACTION_LABEL[a];
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pm-btn'; b.textContent = buttonName(pd.map[a], fam);
+    b.onclick = async () => {
+      if (input.capturing) return;
+      b.classList.add('wait'); b.textContent = 'Press…';
+      const i = await input.captureButton();
+      if (i != null) {
+        // Swap with whatever action already used that button, so nothing is left doubled up.
+        const other = PAD_ACTIONS.find(x => x !== a && pd.map[x] === i);
+        if (other) pd.map[other] = pd.map[a];
+        pd.map[a] = i; pd.preset = 'custom';
+        for (const [id, p] of Object.entries(PAD_PRESETS)) if (PAD_ACTIONS.every(x => p.map[x] === pd.map[x])) pd.preset = id;
+        saveSettings(); updateControlsHint();
+      }
+      renderPadMap();
+      b.focus?.();
+    };
+    row.append(lab, b); el.appendChild(row);
+  }
+}
+// Light up the actions being pressed while the Gamepad tab is open.
+function padTester() {
+  if ($('#settings').hidden) return;
+  const pads = input.pads(), pd = settings.pad;
+  for (const row of $$('#set-padmap .pm-row')) {
+    const i = pd.map[row.dataset.action];
+    row.classList.toggle('live', pads.some(p => p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.5)));
+  }
+  requestAnimationFrame(padTester);
 }
 function renderKeys() {
   const el = $('#set-keys'); el.innerHTML = '<span class="h">Action</span><span class="h">Player 1</span><span class="h">Player 2</span>';
@@ -446,8 +521,21 @@ function setupSettings() {
   $('#set-change-rom').onclick = () => { $('#settings').hidden = true; if (game) quitGame(); $('#cart-art').classList.remove('insert'); $('#rom-input').value = ''; show('screen-rom'); };
   $('#set-reset-keys').onclick = () => { settings.keys = structuredClone(DEFAULT_KEYS); input.keys = settings.keys; saveSettings(); renderKeys(); updateControlsHint(); };
   $('#set-close').onclick = () => { $('#settings').hidden = true; };
-  addEventListener('gamepadconnected', e => { renderPads(); toast(`Gamepad connected`); });
-  addEventListener('gamepaddisconnected', renderPads);
+  $('#set-autofull').onchange = e => { settings.autoFull = e.target.checked; saveSettings(); };
+  $('#set-rumble').onchange = e => { settings.pad.rumble = e.target.checked; saveSettings(); if (e.target.checked) input.rumble(0, 0.6, 160, true); };
+  $('#set-pad-hide').onchange = e => { settings.pad.hideTouch = e.target.checked; saveSettings(); applyView(); };
+  $('#set-pad-swap').onclick = () => { settings.pad.swap = !settings.pad.swap; saveSettings(); renderPads(); };
+  addEventListener('gamepadconnected', e => {
+    renderPads();
+    const slot = input.pads().findIndex(p => p.index === e.gamepad.index);
+    toast(`${padName(e.gamepad)} connected${slot >= 0 && slot < 2 ? ` · Player ${slot + 1}` : ''}`);
+    input.rumble(slot, 0.5, 120);
+  });
+  addEventListener('gamepaddisconnected', e => {
+    renderPads();
+    if (!input.gamepadCount() && padActive) { padActive = false; applyView(); }
+    if (game) toast(`${padName(e.gamepad)} disconnected`);
+  });
 }
 
 // ---------------------------------------------------------------- online
@@ -564,6 +652,8 @@ async function main() {
   touchpad.setStyle(settings.tstyle);
   new NavPad({
     isInGame: () => current === 'screen-game',
+    isBusy: () => input.capturing,
+    onActivity: () => { if (!padActive) { padActive = true; applyView(); updateControlsHint(); } },
     onMenu: () => togglePause(),
     onBack: () => {
       if (!$('#settings').hidden) { $('#settings').hidden = true; return; }
@@ -572,6 +662,7 @@ async function main() {
       if (back) back.click();
     },
   });
+  addEventListener('touchstart', () => { if (padActive) { padActive = false; applyView(); } }, { passive: true, capture: true });
   applyView();
   matchMedia('(pointer: coarse)').addEventListener?.('change', applyView);
   fetch('healthz').then(r => (r.ok ? r.text() : '')).catch(() => '').then(t => {
@@ -586,4 +677,4 @@ async function main() {
 }
 main();
 
-window.turbo = { get game() { return game; }, profile, CHARACTERS };
+window.turbo = { get game() { return game; }, profile, CHARACTERS, input, settings };

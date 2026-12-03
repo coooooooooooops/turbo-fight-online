@@ -1,0 +1,13 @@
+{
+  "name": "Turbo",
+  "short_name": "Turbo",
+  "description": "Play your own copy of Street Fighter II Turbo (SNES) in the browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#000020",
+  "theme_color": "#000020",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

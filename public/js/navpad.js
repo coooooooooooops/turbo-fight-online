@@ -1,8 +1,9 @@
 // Gamepad navigation for menus: D-pad/stick moves focus, A selects, B goes back.
 // In game, the View/Select or Home button opens the pause menu.
 export class NavPad {
-  constructor({ isInGame, onBack, onMenu }) {
+  constructor({ isInGame, onBack, onMenu, onActivity, isBusy }) {
     this.isInGame = isInGame; this.onBack = onBack; this.onMenu = onMenu;
+    this.onActivity = onActivity || (() => {}); this.isBusy = isBusy || (() => false);
     this.prev = {}; this.repeatAt = 0;
     const loop = () => { this.poll(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
@@ -24,8 +25,12 @@ export class NavPad {
     const ax = (i, s) => pads.some(p => (p.axes[i] || 0) * s > 0.6);
     const state = {
       up: btn(12) || ax(1, -1), down: btn(13) || ax(1, 1), left: btn(14) || ax(0, -1), right: btn(15) || ax(0, 1),
-      a: btn(0), b: btn(1), menu: btn(8) || btn(16),
+      a: btn(0), b: btn(1), menu: btn(8) || btn(16), start: btn(9),
     };
+    const any = pads.some(p => p.buttons.some(b => b.pressed) || Math.hypot(p.axes[0] || 0, p.axes[1] || 0) > 0.6);
+    if (any && !this.prev.any) this.onActivity();
+    state.any = any;
+    if (this.isBusy()) { this.prev = state; return; }
     const edge = k => state[k] && !this.prev[k];
     const inGame = this.isInGame();
     if (edge('menu') && inGame) this.onMenu();
@@ -36,6 +41,8 @@ export class NavPad {
       }
       if (edge('a')) { const el = document.activeElement; if (el && el !== document.body) el.click(); else this.move('down'); }
       if (edge('b')) this.onBack();
+      // Start presses the screen's main button (Done, Fight, Resume...).
+      if (edge('start') && !inGame) { const root = this.scope(); const p = root && [...root.querySelectorAll('.primary')].find(el => el.offsetParent && !el.disabled); if (p) p.click(); }
     }
     this.prev = state;
   }

@@ -9,7 +9,8 @@
     "build:core": "sh core/build.sh",
     "start": "node server/server.js",
     "test": "node --test tests/*.test.mjs",
-    "e2e": "node tools/e2e.mjs"
+    "e2e": "node tools/e2e.mjs",
+    "e2e:gamepad": "node tools/gamepad-e2e.mjs"
   },
   "dependencies": {
     "ws": "^8.23.1"

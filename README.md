@@ -22,7 +22,14 @@ The server refuses to serve ROM-like files.
 
 Keyboard (rebindable in Settings): **P1** arrows to move, `A S D` punches, `Z X C` kicks, `Enter` start ·
 **P2** `I J K L` to move, `R T Y` punches, `F G H` kicks, `Backspace` start · `Esc` opens the menu.
-Gamepads use the SF layout (X/Y/RB punches, A/B/RT kicks). Touch controls appear on phones.
+Controllers (Xbox, PlayStation, Switch Pro and most USB/Bluetooth pads) work everywhere, including menus:
+- Two layouts: **Arcade** (X/Y/RB punch, A/B/RT kick) and **Super NES** (Y X L punch, B A R kick). You can also remap any button in Settings, Gamepad.
+- The first controller connected is Player 1 and the second is Player 2, with a swap button.
+- Buttons are named for your pad's brand.
+- Rumble when you get hit.
+- On phones and tablets, the touch controls hide while you use a controller and come back when you touch the screen.
+
+Touch controls appear on phones and tablets. Turn the device sideways during a match and the game goes fullscreen: straight away where the browser allows it, otherwise on your next tap. iPhone Safari can't make web pages fullscreen, so on iPhone, add Turbo to the Home Screen (Share, then Add to Home Screen) and it opens fullscreen.
 
 ## Run it
 
