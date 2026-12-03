@@ -18,6 +18,8 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const FRAME_MS = 1000 / 60.0988;
 const PROTOCOL = 1;
+export const VERSION = '0.9.0-beta.1';
+const REPO_URL = document.querySelector('meta[name=turbo-repo]')?.content || '';
 const LEVEL_DESC = [
   'Slow to react and rarely blocks. Good for learning moves.',
   'Blocks some attacks and throws the odd special.',
@@ -448,6 +450,8 @@ function openSettings() {
   $('#set-volume').value = settings.volume; $('#set-scanlines').checked = settings.scanlines; $('#set-smooth').checked = settings.smooth;
   $('#set-stats').checked = settings.stats; $('#set-motion').checked = settings.motion; $('#set-server').value = settings.server;
   $('#set-autofull').checked = settings.autoFull; $('#set-rumble').checked = settings.pad.rumble; $('#set-pad-hide').checked = settings.pad.hideTouch;
+  $('#app-version').textContent = 'v' + VERSION;
+  if (REPO_URL) $('#about-link').href = REPO_URL; else $('#about-link').hidden = true;
   $('#set-rom-name').textContent = rom ? `Loaded: ${rom.known || rom.title || 'unknown ROM'}` : '';
   renderKeys(); renderPads(); renderPadMap();
   $('#settings').hidden = false;

@@ -58,6 +58,8 @@ export function watchFit() {
   addEventListener('resize', refit);
   addEventListener('orientationchange', () => setTimeout(refit, 60));
   document.fonts?.ready.then(refit);
+  document.fonts?.addEventListener?.('loadingdone', refit);   // web fonts can arrive after the first fit
+  addEventListener('load', refit);
   // Re-fit whenever a screen or overlay is shown/hidden or its content changes size.
   const mo = new MutationObserver(refit);
   mo.observe(document.getElementById('app'), { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });

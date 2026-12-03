@@ -1,0 +1,46 @@
+name: Bug report
+description: Something doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach ROMs, links to ROMs, or screenshots/videos of the game's graphics.** Screenshots of Turbo's menus are fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [VS Online, VS Bot, Arcade, VS Local, Exhibition, Menus / settings, Other]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 13, Safari 18 / Windows 11, Chrome 131
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: Controls
+      multiple: true
+      options: [Keyboard, Controller, Touch]
+  - type: input
+    id: rom
+    attributes:
+      label: ROM check
+      description: Is the ROM chip on the main menu green (verified USA version) or yellow?
+      placeholder: green / yellow
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Console errors, netplay stats (ping, rollback) and so on.

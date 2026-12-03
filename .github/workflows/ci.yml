@@ -1,0 +1,20 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Syntax check
+        run: for f in public/js/*.js server/*.js tools/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: Tests (ROM-dependent tests skip without TURBO_ROM)
+        run: npm test
+      - name: No ROMs in the repository
+        run: |
+          if git ls-files | grep -Ei '\.(smc|sfc|swc|fig|zip|7z)$'; then echo "ROM-like file committed"; exit 1; fi

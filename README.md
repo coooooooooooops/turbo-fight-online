@@ -1,37 +1,66 @@
-# Turbo
+<p align="center">
+  <img src="brand/banner.png" alt="Turbo: hyper browser fighting" width="100%">
+</p>
 
-Play **your own copy** of *Street Fighter II Turbo* (Super Nintendo, USA) in the browser, with
-**online VS** (rollback netcode) and a **bot you can fight in V.S. Battle mode**, not only
-the CPU in the game's arcade mode.
+<p align="center">
+  <b>Play your own copy of <i>Street Fighter II Turbo</i> (Super NES) in the browser.</b><br>
+  Rollback online VS · a bot you can fight in V.S. mode · controllers, touch and keyboard · phones, tablets and computers
+</p>
 
-Turbo ships **no game data**. Each player picks their own ROM file in the browser. The file is
-read locally, is never uploaded, and can optionally be remembered on that device (IndexedDB).
-The server refuses to serve ROM-like files.
+<p align="center">
+  <img alt="Public beta" src="https://img.shields.io/badge/status-public%20beta-f8d830?style=flat-square&labelColor=101060">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.0--beta.1-e02818?style=flat-square&labelColor=101060">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT%20%2B%20non--commercial%20core-3870f8?style=flat-square&labelColor=101060">
+  <img alt="No ROMs included" src="https://img.shields.io/badge/ROMs-not%20included-48c838?style=flat-square&labelColor=101060">
+</p>
 
-## Modes
+> [!IMPORTANT]
+> Turbo is an **unofficial fan project**. It is not affiliated with, endorsed by or sponsored by
+> Capcom or Nintendo, and it contains **no game data**. You need a dump of a *Street Fighter II
+> Turbo* cartridge that you own. Please don't ask for ROMs or post links to them. See [LEGAL.md](LEGAL.md).
 
-| Mode | What it is |
+<p align="center">
+  <img src="docs/screenshots/menu.png" alt="Main menu" width="72%">
+  <img src="docs/screenshots/menu-phone.png" alt="Main menu on a phone" width="22%">
+</p>
+
+## Features
+
+| | |
 |---|---|
-| **Arcade** | The original single-player game against the game's own CPU. |
-| **VS Local** | Two players on one device (two keyboard layouts and/or two gamepads). |
-| **VS Bot** | The game's V.S. BATTLE mode against the Turbo bot. Choose your side and one of five difficulties (Easy → Turbo). The bot picks its own fighter. |
-| **VS Online** | Room code / invite link. Direct WebRTC connection with rollback netcode, falling back to a server relay if peer-to-peer can't connect. Both players need the same ROM (verified by SHA-1 before the match). |
-| **Bot vs Bot** | Watch two bots fight, with separate difficulty settings. |
+| 🌐 **VS Online** | Share a room code or invite link and fight a friend anywhere. Peer-to-peer WebRTC with GGPO-style **rollback netcode**, automatic input delay from ping, and a server relay if a direct connection can't be made. ROMs are checked (SHA-1) before the match. |
+| 🤖 **VS Bot** | Fight a bot inside the game's own **V.S. Battle** mode, with five difficulties from Easy to Turbo. It reads the fight from game memory and plays like a person: walking in, poking, blocking, anti-airing and punishing, with reaction times set by the difficulty. |
+| 🕹️ **Arcade & VS Local** | The original single-player road to the championship, or two players on one device. |
+| 👀 **Exhibition** | Spectate a full bot-versus-bot fight with separate difficulties. |
+| ⭐ **Normal or Turbo** | Pick classic speed or Turbo with 0–4 stars. It applies to every mode; online, the host's choice is used. |
+| 🎮 **Controllers** | Xbox, PlayStation, Switch Pro and most USB/Bluetooth pads, including menu navigation. Arcade or Super NES layouts, full remapping, P1/P2 assignment, rumble on hits. |
+| 📱 **Touch** | Transparent buttons or a retro Super NES pad. Turn a phone or tablet sideways during a match to go fullscreen. Every screen fits on one page, from small phones to big monitors. |
+| 🏆 **Profile** | Wins, losses, streaks, records against each bot level and your fighters, all stored on your device. Export any time. |
 
-**Game speed:** pick **Normal** or **Turbo** (0–4 stars) on the main menu; it applies to every mode. Online, the host's speed is used.
+<p align="center">
+  <img src="docs/screenshots/vs-bot.png" alt="VS Bot setup" width="49%">
+  <img src="docs/screenshots/online.png" alt="Online room" width="49%">
+  <img src="docs/screenshots/settings-pad.png" alt="Controller settings" width="49%">
+  <img src="docs/screenshots/rom.png" alt="Insert your cartridge" width="49%">
+  <img src="docs/screenshots/menu-landscape.png" alt="Menu on a sideways phone" width="60%">
+  <img src="docs/screenshots/settings-touch.png" alt="Touch settings on a phone" width="20%">
+</p>
 
-Keyboard (rebindable in Settings): **P1** arrows to move, `A S D` punches, `Z X C` kicks, `Enter` start ·
-**P2** `I J K L` to move, `R T Y` punches, `F G H` kicks, `Backspace` start · `Esc` opens the menu.
-Controllers (Xbox, PlayStation, Switch Pro and most USB/Bluetooth pads) work everywhere, including menus:
-- Two layouts: **Arcade** (X/Y/RB punch, A/B/RT kick) and **Super NES** (Y X L punch, B A R kick). You can also remap any button in Settings, Gamepad.
-- The first controller connected is Player 1 and the second is Player 2, with a swap button.
-- Buttons are named for your pad's brand.
-- Rumble when you get hit.
-- On phones and tablets, the touch controls hide while you use a controller and come back when you touch the screen.
+## Play
 
-Touch controls appear on phones and tablets. Turn the device sideways during a match and the game goes fullscreen: straight away where the browser allows it, otherwise on your next tap. iPhone Safari can't make web pages fullscreen, so on iPhone, add Turbo to the Home Screen (Share, then Add to Home Screen) and it opens fullscreen.
+1. Get Turbo running (below) and open it in a browser.
+2. Choose or drop your `.smc` / `.sfc` / `.zip` of *Street Fighter II Turbo (USA)*. The file is read
+   on your device and is **never uploaded**. You can let the browser remember it.
+3. Pick a mode.
 
-## Run it
+**Keyboard** (rebindable): P1 arrows to move, `A S D` punches, `Z X C` kicks, `Enter` start.
+P2 `I J K L`, `R T Y`, `F G H`, `Backspace`. `Esc` opens the menu.<br>
+**Controller:** d-pad or stick to move. Arcade layout: X Y RB punch, A B RT kick. View/Share opens the menu.<br>
+**Touch:** on screen. On iPhone, add Turbo to the Home Screen (Share → Add to Home Screen) to play fullscreen.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org/) 18 or newer.
 
 ```bash
 npm install
@@ -41,56 +70,96 @@ npm install
 npm start
 ```
 
-Open http://localhost:8080 and choose your ROM. For online play, host it somewhere both players
-can reach. Any Node host works (Render, Fly.io, Railway, a VPS); set `PORT` if needed. The
-static files in `public/` can also go on any static host, with the server's URL entered under
-**Settings → Online server**.
+Open <http://localhost:8080>. That one process serves the app **and** the online lobby, so
+everything works, including VS Online between players who can reach it.
+
+### Hosting for free
+
+- **Everything except VS Online:** the `public/` folder is a static site. The included workflow
+  (`.github/workflows/pages.yml`) can publish it to **GitHub Pages** for free: in the repository
+  settings, set Pages to deploy from GitHub Actions.
+- **VS Online:** needs `server/server.js` running somewhere both players can reach (it handles room
+  codes, WebRTC signaling and the relay fallback). Any Node host works; set `PORT` if the host asks.
+  Then enter its address under **Settings → More → Online server** on the static site.
+  Matches are peer-to-peer when possible, so the server carries very little traffic.
 
 ## How it works
 
-- **Emulation:** `core/` builds the libretro **snes9x2005** core to WebAssembly with plain
-  `clang` + `wasi-libc` (`npm run build:core`). `core/glue/turbo_glue.c` exposes exactly what
-  Turbo needs: two controllers, single-frame stepping, video/audio buffers, work-RAM access and
-  save states. The built `public/core/turbo-core.wasm` is committed, so no toolchain is needed to run.
-- **Bot** (`public/js/bot.js`): reads the fighters' positions, states, health, character and
-  fireballs straight from game RAM (map in `docs/RAM.md`) and drives a controller. It plays like a
-  person: it commits to plans (walk in, back off, poke, special, jump in) and reacts once to each
-  thing the opponent starts, after a reaction delay. Difficulty sets that delay, how often it blocks,
-  anti-airs and punishes, and how quickly it decides. It handles the character
-  select, records and handicap screens by itself, so it works anywhere in V.S. BATTLE.
-- **Netplay** (`public/js/netplay.js`): GGPO-style rollback. Inputs go over an unreliable data
-  channel with redundancy. Missing remote input is predicted, and a misprediction rewinds via
-  save state and re-simulates silently (up to 10 frames). Includes time sync, configurable input
-  delay (auto from ping), periodic RAM checksums, and host-authoritative resync if the peers
-  ever diverge.
-- **Server** (`server/server.js`): static files, room codes, WebRTC signaling and the relay
-  fallback. It never sees ROM data.
+- **Emulation:** `core/` builds the libretro **Snes9x 2005** core to WebAssembly with `clang` +
+  `wasi-libc` (`npm run build:core`, pinned to a fixed upstream commit). `core/glue/turbo_glue.c`
+  exposes what Turbo needs: two controllers, single-frame stepping, video/audio buffers, work-RAM
+  access and save states. The built `public/core/turbo-core.wasm` is committed, so you don't need
+  the toolchain to run Turbo.
+- **Bot** (`public/js/bot.js`): reads positions, states, health, characters and projectiles from
+  game RAM (map in [docs/RAM.md](docs/RAM.md)) and drives a controller. It commits to plans and
+  reacts once to each thing the opponent starts, after a delay set by the difficulty. It handles
+  the character select and results screens itself.
+- **Netplay** (`public/js/netplay.js`): rollback with input redundancy over an unreliable data
+  channel, prediction, silent re-simulation (up to 10 frames), time sync, periodic RAM checksums
+  and host-authoritative resync if the peers ever diverge.
+- **Server** (`server/server.js`): static files, room codes, WebRTC signaling and the relay. It
+  never receives ROM data and refuses to serve ROM-like files.
+- **Front end** (`public/`): plain ES modules, no build step. All art is original pixel art drawn
+  in code (`public/js/pixel.js`, `public/js/art.js`).
 
 ## Tests
 
-The tests need your ROM path. It is never copied into the repo.
+The tests need your ROM. They read it from the path you give and never copy it anywhere. Without
+`TURBO_ROM` they are skipped (that's what CI does).
 
 ```bash
 TURBO_ROM=/path/to/sf2t.smc npm test
 ```
 
-- `core.test` — the emulator is deterministic and save states round-trip.
-- `bot.test` — bots play real matches through the menus, re-pick fighters, and difficulty matters.
-- `netplay.test` — two emulators over a simulated 3–9 frame, 15 % packet-loss link stay in
-  sync through about 600 rollbacks; an injected desync is detected and repaired.
+```bash
+TURBO_ROM=/path/to/sf2t.smc npm run e2e
+```
 
-`TURBO_ROM=... npm run e2e` drives two real Chromium pages through VS Bot and a full online match.
+```bash
+TURBO_ROM=/path/to/sf2t.smc npm run e2e:gamepad
+```
 
-## About `nikodindon/ssf2t-decomp`
+- `npm test`: the emulator is deterministic and boots into every game speed; bots play real
+  matches and difficulty matters; two emulators stay in sync over a lossy, laggy simulated link
+  and recover from an injected desync.
+- `e2e`: two real browser pages play VS Bot and a full online match and compare checksums.
+- `e2e:gamepad`: controller mapping, remapping, P1/P2 swap, rumble, touch hiding and
+  rotate-to-fullscreen, with simulated controllers and devices.
 
-Turbo started as a request to port that repository. That repo targets the arcade CPS2
-*Super* SF2 Turbo and contains extraction scripts plus a pygame demo with placeholder
-graphics, so it has no game logic that could run the SNES game. Turbo instead runs your SNES ROM
-in an emulator and adds its own systems on top (bot, netplay, front end).
+`npm run brand` regenerates the logo, banner, icons and (with `TURBO_ROM`) the menu screenshots.
 
-## Licence
+## Beta notes
 
-Turbo's own code (everything outside `core/snes9x2005`) is MIT. The emulator core is Snes9x 2005,
-which allows **non-commercial use only** (see `core/SNES9X-COPYRIGHT.txt`), so Turbo as a whole is
-for personal, non-commercial use. Street Fighter II is © Capcom. Turbo is not affiliated with
-Capcom or Nintendo.
+This is a public beta. Known limits:
+
+- Built and tested for the **USA** release of the SNES game. Other dumps may run, but the bot and
+  online play rely on that version's memory layout.
+- Profiles are stored per device. Cloud sync is a placeholder.
+- iPhone Safari doesn't allow fullscreen for web pages; use Add to Home Screen.
+- Online play needs both players on the same ROM and a reachable Turbo server.
+
+Found a bug? [Open an issue](../../issues/new/choose). Please never attach ROMs or screenshots of
+copyrighted game graphics to issues.
+
+## Legal
+
+- **Turbo's own code** is released under the [MIT licence](LICENSE).
+- **The emulator core** (`public/core/turbo-core.wasm`) is built from Snes9x 2005, which may be
+  used and distributed **for non-commercial purposes only**. Its notice is in
+  [core/SNES9X-COPYRIGHT.txt](core/SNES9X-COPYRIGHT.txt) and third-party details are in
+  [NOTICE.md](NOTICE.md). Because of this, Turbo as a whole is for **personal, non-commercial use**:
+  no selling it, no ads, no paid entry.
+- **No game data.** Turbo contains no ROMs, BIOS files, game graphics, music or other content from
+  the game. Street Fighter and Street Fighter II are trademarks of Capcom. Super Nintendo and
+  Super NES are trademarks of Nintendo. They are named only to say what Turbo is compatible with.
+- Read [LEGAL.md](LEGAL.md) for the full disclaimer and takedown contact, and
+  [PRIVACY.md](PRIVACY.md) for what data Turbo handles (short version: almost none).
+
+## Credits
+
+- Emulation: [Snes9x 2005 (libretro)](https://github.com/libretro/snes9x2005) and the Snes9x team.
+- Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
+  [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans), SIL Open Font License.
+- Turbo started from a request to port [nikodindon/ssf2t-decomp](https://github.com/nikodindon/ssf2t-decomp).
+  That project targets the arcade *Super* SF2 Turbo and has no SNES game logic, so Turbo runs your
+  SNES ROM in an emulator and builds its own systems on top.

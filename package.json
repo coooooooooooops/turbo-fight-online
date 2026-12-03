@@ -1,16 +1,17 @@
 {
   "name": "turbo",
-  "version": "0.1.0",
+  "version": "0.9.0-beta.1",
   "private": true,
   "type": "module",
-  "description": "Turbo - play your own Street Fighter II Turbo (SNES) ROM in the browser with online and bot VS modes",
+  "description": "Play your own Street Fighter II Turbo (SNES) ROM in the browser: rollback online VS, a V.S.-mode bot, controllers and touch.",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build:core": "sh core/build.sh",
     "start": "node server/server.js",
     "test": "node --test tests/*.test.mjs",
     "e2e": "node tools/e2e.mjs",
-    "e2e:gamepad": "node tools/gamepad-e2e.mjs"
+    "e2e:gamepad": "node tools/gamepad-e2e.mjs",
+    "brand": "node tools/brand.mjs"
   },
   "dependencies": {
     "ws": "^8.23.1"

@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Turbo">
@@ -38,6 +39,7 @@
       </label>
       <label class="check"><input type="checkbox" id="rom-remember" checked><span class="box"></span> Remember it on this device</label>
       <p class="error" id="rom-error" role="alert" hidden></p>
+      <p class="legal-line">Public beta · Unofficial fan project, not affiliated with or endorsed by Capcom or Nintendo. No game files are included: use a dump of a cartridge you own.</p>
     </div>
   </section>
 
@@ -332,6 +334,11 @@
           <p class="hint rom-line" id="set-rom-name"></p>
           <div class="seg"><button class="ghost small" id="set-change-rom">Use a different ROM</button>
           <button class="ghost small" id="set-forget">Forget the remembered ROM</button></div>
+        </div>
+        <div class="field about">
+          <span class="label">About</span>
+          <p class="hint"><b>Turbo <span id="app-version"></span></b> · public beta. Unofficial fan project, not affiliated with or endorsed by Capcom or Nintendo. Street Fighter is a trademark of Capcom; Super Nintendo is a trademark of Nintendo. Turbo includes no game data.</p>
+          <p class="hint">Emulation by Snes9x 2005 (non-commercial licence). Turbo's own code is MIT licensed. Nothing you do here is sent anywhere except online match traffic. <a href="https://github.com/" id="about-link" target="_blank" rel="noopener">Source, licences and legal notes</a></p>
         </div>
       </div>
     </div>

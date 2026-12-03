@@ -1,4 +1,4 @@
-Turbo — MIT License (applies to Turbo's own code: public/, server/, tools/, tests/, core/glue/, core/build.sh)
+Turbo — MIT License (applies to Turbo's own code and art: public/ except public/core/turbo-core.wasm, server/, tools/, tests/, core/glue/, core/build.sh, brand/, docs/)
 
 Copyright (c) 2026 Turbo contributors
 
