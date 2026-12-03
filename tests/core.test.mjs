@@ -12,7 +12,7 @@ test('emulation is deterministic and save states round-trip', { skip: !hasRom &&
 });
 
 test('every game speed boots into V.S. character select and arcade', { skip: !hasRom && 'set TURBO_ROM', timeout: 120000 }, async () => {
-  const { bootScript, readGame } = await import('../public/js/sf2t.js');
+  const { bootScript, readGame } = await import('../docs/js/sf2t.js');
   for (const speed of ['normal', 't0', 't1', 't2', 't3', 't4']) {
     const core = await makeCore();
     for (const [a, b] of bootScript('vs', speed)) core.frame(a, b, false);

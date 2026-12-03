@@ -4,6 +4,7 @@ import { bootScript, CHARACTERS, readPlayer } from './sf2t.js';
 import { Bot, DIFFICULTY } from './bot.js';
 import { RollbackSession } from './netplay.js';
 import { OnlineLink } from './transport.js';
+import { PeerLink } from './peerlink.js';
 import { Input, DEFAULT_KEYS, DEFAULT_PAD, PAD_PRESETS, PAD_ACTIONS, ACTIONS, ACTION_LABEL, keyLabel, buttonName, padFamily, padName } from './input.js';
 import { AutoFullscreen, enterFullscreen, exitFullscreen, isFullscreen } from './screenfit.js';
 import { AudioOut } from './audio.js';
@@ -572,6 +573,8 @@ function resetOnlineUi() {
   $('#online-start').hidden = true; $('#online-start').disabled = true; $('#online-delay-field').hidden = true;
   $('#vs-them').className = 'vs-card waiting'; $('#vs-them').innerHTML = '<span class="vs-av"></span><b>Waiting…</b><small>Share the code</small>';
   setStatus('');
+  const ci = $('#online-code');
+  ci.inputMode = settings.server ? 'text' : 'numeric'; ci.placeholder = settings.server ? 'CODE' : '12345';
   renderSpeed();
 }
 async function openOnline(joinCode) {
@@ -580,9 +583,9 @@ async function openOnline(joinCode) {
   if (joinCode) { $('#online-code').value = joinCode; connectOnline('join', joinCode); }
 }
 async function connectOnline(role, code) {
-  if (!settings.server && !(await fetch('healthz').then(r => r.ok).catch(() => false))) { setStatus('Online play needs the Turbo server. Run "npm start" and open the page it prints, or set a server address in Settings → More.', 'err'); return; }
-  setStatus('Connecting to server…');
-  link = new OnlineLink(serverUrl());
+  // Default: free public matchmaking with a 5-digit code. A custom server (Settings → More) uses its own lobby and relay.
+  setStatus(settings.server ? 'Connecting to server…' : 'Connecting…');
+  link = settings.server ? new OnlineLink(serverUrl()) : new PeerLink();
   lobby = { role, peerOk: false, rtts: [], peer: null };
   link.onmessage = onNetMessage;
   link.addEventListener('room', e => {
@@ -594,6 +597,7 @@ async function connectOnline(role, code) {
   link.addEventListener('error', e => setStatus(e.detail, 'err'));
   link.addEventListener('open', e => {
     setStatus(`Connected (${e.detail === 'p2p' ? 'direct' : 'via server relay'}). Checking ROMs…`);
+    clearTimeout(lobby?.slowTimer);
     const p = profile.get();
     link.sendReliable({ t: 'hello', v: PROTOCOL, sha1: rom.sha1, name: p.name, avatar: p.avatar, speed: settings.speed });
   });
@@ -604,6 +608,7 @@ async function connectOnline(role, code) {
     $('#online-start').disabled = true;
   });
   link.addEventListener('closed', () => { if (!game) setStatus('Disconnected from server.', 'err'); });
+  if (role !== 'host') lobby.slowTimer = setTimeout(() => { if (link && link.mode === 'connecting') setStatus('Still connecting… Some networks block direct connections; if this doesn\'t finish, try Wi-Fi or mobile data instead.'); }, 9000);
   try { await link.connect(); } catch (e) { setStatus(e.message, 'err'); return; }
   if (role === 'host') link.host(); else link.join(code);
 }
@@ -650,7 +655,7 @@ function beginOnlineMatch(side, delay, speed = settings.speed) {
 }
 function setupOnline() {
   $('#online-host').onclick = () => connectOnline('host');
-  $('#online-join-form').onsubmit = e => { e.preventDefault(); const c = $('#online-code').value.trim().toUpperCase(); if (c.length === 5) connectOnline('join', c); else setStatus('Room codes are 5 characters.', 'err'); };
+  $('#online-join-form').onsubmit = e => { e.preventDefault(); const c = $('#online-code').value.trim().toUpperCase(); if (c.length === 5) connectOnline('join', c); else setStatus(settings.server ? 'Room codes are 5 characters.' : 'Room codes are 5 digits.', 'err'); };
   $('#online-back').onclick = () => { if (link) { link.close(); link = null; } show('screen-menu'); };
   $('#online-copy').onclick = async () => {
     const url = `${location.origin}${location.pathname}?join=${link.code}`;
@@ -688,11 +693,6 @@ async function main() {
   addEventListener('touchstart', () => { if (padActive) { padActive = false; applyView(); } }, { passive: true, capture: true });
   applyView();
   matchMedia('(pointer: coarse)').addEventListener?.('change', applyView);
-  fetch('healthz').then(r => (r.ok ? r.text() : '')).catch(() => '').then(t => {
-    if (t.trim() === 'ok' || settings.server) return;
-    const d = document.querySelector('[data-mode=online] .mode-desc');
-    if (d) d.textContent = 'Needs the Turbo server (npm start). Not available on this copy of the page.';
-  });
   fetch('core/turbo-core.wasm').then(r => r.arrayBuffer()).then(b => (wasmBytes = b)).catch(() => {});
   const saved = await recallRom();
   if (saved) { try { await acceptRom(await inspectRom(new Uint8Array(saved)), false, false); return; } catch {} }

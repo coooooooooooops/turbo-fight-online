@@ -8,7 +8,11 @@ history). Clear it any time from Settings, or by clearing the site's data in you
 **Export data** on the profile page downloads your profile as a file.
 
 **Sent over the network, only when you play online:**
-- To the Turbo server you connect to: a room code, your display name and emblem, and WebRTC
+- To the free public PeerJS matchmaking service (`0.peerjs.com`, run by the PeerJS project), by
+  default: your 5-digit room code and WebRTC connection details (which include network addresses),
+  so the other player can find and reach you. Your name, emblem and match traffic do not go
+  through it; they travel directly between the two players. That service's own policies apply.
+- To a Turbo server, only if you set one under Settings → More → Online server: a room code, your display name and emblem, and WebRTC
   connection details (which include network addresses), so the other player can reach you. If a
   direct connection can't be made, match traffic (controller inputs and checksums) is relayed
   through that server. Turbo's server keeps nothing after the room closes and writes no logs of

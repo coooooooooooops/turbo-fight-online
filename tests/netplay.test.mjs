@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasRom, makeCore } from './helpers.mjs';
-import { RollbackSession } from '../public/js/netplay.js';
-import { Bot } from '../public/js/bot.js';
-import { BOOT } from '../public/js/sf2t.js';
+import { RollbackSession } from '../docs/js/netplay.js';
+import { Bot } from '../docs/js/bot.js';
+import { BOOT } from '../docs/js/sf2t.js';
 
 function makeNet(minLat, maxLat, loss, seed = 7) {
   let s = seed; const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);

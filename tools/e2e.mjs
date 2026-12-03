@@ -39,6 +39,8 @@ await a.click('#p-quit');
 
 // 2. Online
 const b = await page('B');
+// Use the local Turbo server's lobby (the default free PeerJS service is outside the test).
+for (const p of [a, b]) await p.evaluate(() => { window.turbo.settings.server = location.origin; });
 await a.click('[data-mode=online]');
 await a.click('#online-host');
 await a.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector('#online-room-code').textContent));

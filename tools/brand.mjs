@@ -1,5 +1,5 @@
 // Generates Turbo's brand images and README screenshots from the app's own pixel art.
-//   node tools/brand.mjs            -> brand/*, public/icons/*, public/icon.svg
+//   node tools/brand.mjs            -> brand/*, docs/icons/*, docs/icon.svg
 //   TURBO_ROM=... node tools/brand.mjs   also writes docs/screenshots/* (menus only, never game frames)
 // Everything here is original Turbo art. No game graphics are captured.
 import { createRequire } from 'node:module';
@@ -10,9 +10,9 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { createServer } = await import('../server/server.js');
-const { sprite, PAL } = await import('../public/js/pixel.js');
+const { sprite, PAL } = await import('../docs/js/pixel.js');
 
-for (const d of ['brand', 'public/icons', 'docs/screenshots']) fs.mkdirSync(path.join(ROOT, d), { recursive: true });
+for (const d of ['brand', 'docs/icons', 'docs/screenshots']) fs.mkdirSync(path.join(ROOT, d), { recursive: true });
 
 // ---- icon: a fire "T" cartridge-label style, 16x16 pixels
 const ICON = [
@@ -35,7 +35,7 @@ const ICON = [
 ];
 const iconSvg = sprite(ICON, { pal: { ...PAL, u: '#101060' } })
   .replace('<svg class="px "', '<svg xmlns="http://www.w3.org/2000/svg"').replace(' aria-hidden="true"', '');
-fs.writeFileSync(path.join(ROOT, 'public/icon.svg'), iconSvg);
+fs.writeFileSync(path.join(ROOT, 'docs/icon.svg'), iconSvg);
 fs.writeFileSync(path.join(ROOT, 'brand/icon.svg'), iconSvg);
 
 const server = createServer(); await new Promise(r => server.listen(8199, r));
@@ -99,7 +99,7 @@ await shoot('brand/avatar.png', 500, 500, `${STYLE}<style>#backdrop,.crt{display
   <h1 class="logo b-logo" style="--logo:64px" data-text="TURBO">TURBO</h1></div></div>`);
 
 // App icons (PNG) for the manifest and iOS home screen
-for (const [file, size] of [['public/icons/icon-192.png', 192], ['public/icons/icon-512.png', 512], ['public/icons/apple-touch-icon.png', 180]]) {
+for (const [file, size] of [['docs/icons/icon-192.png', 192], ['docs/icons/icon-512.png', 512], ['docs/icons/apple-touch-icon.png', 180]]) {
   const ctx = await browser.newContext({ viewport: { width: size, height: size } });
   const p = await ctx.newPage();
   await p.setContent(`<style>html,body{margin:0;background:#101060}svg{width:${size}px;height:${size}px;display:block}</style>${iconSvg}`);

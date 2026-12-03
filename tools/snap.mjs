@@ -1,10 +1,10 @@
 // Dev tool: run the ROM headless with a scripted input list and dump PNG screenshots.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { TurboCore } from '../public/js/core.js';
+import { TurboCore } from '../docs/js/core.js';
 
 export async function boot(romPath) {
-  const core = await TurboCore.create(fs.readFileSync(new URL('../public/core/turbo-core.wasm', import.meta.url)));
+  const core = await TurboCore.create(fs.readFileSync(new URL('../docs/core/turbo-core.wasm', import.meta.url)));
   let rom = new Uint8Array(fs.readFileSync(romPath));
   if (rom.length % 1024 === 512) rom = rom.subarray(512);
   core.loadRom(rom);

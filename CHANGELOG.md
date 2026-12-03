@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- VS Online works on the static site with no server to run: rooms use a 5-digit code through the
+  free public PeerJS matchmaking service, then connect directly over WebRTC. A custom Turbo
+  server (Settings → More) still works and adds a relay.
+- The app now lives in `docs/`, so GitHub Pages serves it straight from `main`.
+
 ## 0.9.0-beta.1 · first public beta
 
 - Runs your own *Street Fighter II Turbo* (SNES, USA) ROM in the browser through a Snes9x 2005

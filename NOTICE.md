@@ -2,7 +2,7 @@
 
 ## Snes9x 2005 (libretro)
 
-`public/core/turbo-core.wasm` is compiled from **Snes9x 2005**
+`docs/core/turbo-core.wasm` is compiled from **Snes9x 2005**
 (<https://github.com/libretro/snes9x2005>), commit `a79dfe9047e7fec58808aefe48ad2bf499c7af11`,
 together with Turbo's glue code in `core/glue/turbo_glue.c`.
 
@@ -27,5 +27,7 @@ Both are loaded from Google Fonts at runtime and are not stored in this reposito
 
 ## Node packages
 
+- **PeerJS** 1.5.5 (`docs/js/vendor/peerjs.min.js`, online matchmaking), MIT licence, copyright
+  Michelle Bu and Eric Zhang. Licence text: `docs/js/vendor/PEERJS-LICENSE.txt`.
 - **ws** (WebSocket server), MIT licence.
 - **Playwright** (development tests only, not shipped), Apache License 2.0.

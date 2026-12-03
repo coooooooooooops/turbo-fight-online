@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasRom, makeCore } from './helpers.mjs';
-import { Bot } from '../public/js/bot.js';
-import { BOOT, readGame } from '../public/js/sf2t.js';
+import { Bot } from '../docs/js/bot.js';
+import { BOOT, readGame } from '../docs/js/sf2t.js';
 
 async function match(l1, l2, frames) {
   const core = await makeCore();

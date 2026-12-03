@@ -1,7 +1,7 @@
 // node tools/botmatch.mjs ROM [frames] [lvl1] [lvl2] [outdir] : bot vs bot through VS mode, prints a log.
 import { boot, png } from './snap.mjs';
-import { Bot } from '../public/js/bot.js';
-import { BOOT, readGame, CHARACTERS } from '../public/js/sf2t.js';
+import { Bot } from '../docs/js/bot.js';
+import { BOOT, readGame, CHARACTERS } from '../docs/js/sf2t.js';
 const [rom, frames = 20000, l1 = 2, l2 = 2, outDir] = process.argv.slice(2);
 const core = await boot(rom);
 for (const [a, b] of BOOT.vs) core.frame(a, b, false);

@@ -1,6 +1,6 @@
 // Dev tool: node tools/script.mjs ROM OUTDIR "seq"  where seq = "START*2,wait*120,..." ; snapshot via "snap:name"
 import { boot, png } from './snap.mjs';
-import { BTN } from '../public/js/core.js';
+import { BTN } from '../docs/js/core.js';
 import fs from 'node:fs';
 export async function run(rom, outDir, seq, core) {
   core = core || await boot(rom);

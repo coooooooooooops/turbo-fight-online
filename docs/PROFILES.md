@@ -2,7 +2,7 @@
 
 Turbo keeps one player profile per browser. It lives in `localStorage` under `turbo.profile`, and everything works offline. Cloud sync is a **placeholder**: the UI is built (the "Cloud sync" card on the profile screen, with a disabled sign-in button), but there is no backend yet.
 
-Code: `public/js/profile.js`.
+Code: `docs/js/profile.js`.
 
 ## Profile shape (version 1)
 

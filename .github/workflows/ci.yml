@@ -12,7 +12,7 @@ jobs:
           node-version: 20
       - run: npm ci
       - name: Syntax check
-        run: for f in public/js/*.js server/*.js tools/*.mjs tests/*.mjs; do node --check "$f"; done
+        run: for f in docs/js/*.js server/*.js tools/*.mjs tests/*.mjs; do node --check "$f"; done
       - name: Tests (ROM-dependent tests skip without TURBO_ROM)
         run: npm test
       - name: No ROMs in the repository

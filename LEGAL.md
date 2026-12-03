@@ -35,8 +35,8 @@ Such content will be removed.
 
 | Part | Licence |
 |---|---|
-| Turbo's own code (`public/`, `server/`, `tools/`, `tests/`, `core/glue/`, `core/build.sh`) and artwork (`brand/`, pixel art in `public/js/`) | [MIT](LICENSE) |
-| Emulator core `public/core/turbo-core.wasm`, built from Snes9x 2005 (libretro) | Snes9x licence: free for **non-commercial** use and distribution only. See [core/SNES9X-COPYRIGHT.txt](core/SNES9X-COPYRIGHT.txt) and [NOTICE.md](NOTICE.md) |
+| Turbo's own code (`docs/`, `server/`, `tools/`, `tests/`, `core/glue/`, `core/build.sh`) and artwork (`brand/`, pixel art in `docs/js/`) | [MIT](LICENSE) |
+| Emulator core `docs/core/turbo-core.wasm`, built from Snes9x 2005 (libretro) | Snes9x licence: free for **non-commercial** use and distribution only. See [core/SNES9X-COPYRIGHT.txt](core/SNES9X-COPYRIGHT.txt) and [NOTICE.md](NOTICE.md) |
 | Fonts (Press Start 2P, Pixelify Sans), loaded from Google Fonts | SIL Open Font License 1.1 |
 
 Because the emulator core may not be used commercially, **Turbo as a whole is for personal,

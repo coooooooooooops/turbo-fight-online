@@ -25,5 +25,5 @@ handicap screen is accepted with **Start**; the character select confirms with a
 
 After the intro, the title menu lists **TURBO** (with 0–4 speed stars, cursor starts on TURBO ★★★),
 **NORMAL** and **OPTION**. Right cycles the stars 3 → 4 → 0 → 1 → 2. `bootScript(target, speed)` in
-`public/js/sf2t.js` drives this menu deterministically, so both online peers boot into the same speed
+`docs/js/sf2t.js` drives this menu deterministically, so both online peers boot into the same speed
 (the host's choice is sent with the `start` message).

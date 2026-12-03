@@ -36,7 +36,7 @@
 
 | | |
 |---|---|
-| 🌐 **VS Online** | Share a room code or invite link and fight a friend anywhere. Peer-to-peer WebRTC with GGPO-style **rollback netcode**, automatic input delay from ping, and a server relay if a direct connection can't be made. ROMs are checked (SHA-1) before the match. |
+| 🌐 **VS Online** | Create a room, send your friend the **5-digit code** or invite link, and fight anywhere. No server to run: players find each other through free public PeerJS matchmaking, then play peer-to-peer over WebRTC with GGPO-style **rollback netcode** and automatic input delay from ping. ROMs are checked (SHA-1) before the match. |
 | 🤖 **VS Bot** | Fight a bot inside the game's own **V.S. Battle** mode, with five difficulties from Easy to Turbo. It reads the fight from game memory and plays like a person: walking in, poking, blocking, anti-airing and punishing, with reaction times set by the difficulty. |
 | 🕹️ **Arcade & VS Local** | The original single-player road to the championship, or two players on one device. |
 | 👀 **Exhibition** | Spectate a full bot-versus-bot fight with separate difficulties. |
@@ -86,37 +86,38 @@ npm install
 npm start
 ```
 
-Open <http://localhost:8080>. That one process serves the app **and** the online lobby, so
-everything works, including VS Online between players who can reach it.
+Open <http://localhost:8080>. Everything works, VS Online included.
 
 ### Hosting for free
 
-- **Everything except VS Online:** the `public/` folder is a static site. The included workflow
-  (`.github/workflows/pages.yml`) publishes it to a `gh-pages` branch on every push to `main`, and
-  **GitHub Pages** serves that branch for free (Settings → Pages → Deploy from a branch → `gh-pages`).
-- **VS Online:** needs `server/server.js` running somewhere both players can reach (it handles room
-  codes, WebRTC signaling and the relay fallback). Any Node host works; set `PORT` if the host asks.
-  Then enter its address under **Settings → More → Online server** on the static site.
-  Matches are peer-to-peer when possible, so the server carries very little traffic.
+- **The whole app, VS Online included:** the `docs/` folder is a static site. Players find each other
+  with a 5-digit code through the free public [PeerJS](https://peerjs.com/) signaling service, then
+  play over a direct WebRTC connection. **GitHub Pages** serves it for free: Settings → Pages →
+  Deploy from a branch → `main` / `/docs`.
+- **Your own lobby (optional):** `server/server.js` handles room codes and WebRTC signaling itself,
+  and adds a relay for players whose networks block direct connections. Any Node host works; set
+  `PORT` if the host asks. Enter its address under **Settings → More → Online server** to use it.
 
 ## How it works
 
 - **Emulation:** `core/` builds the libretro **Snes9x 2005** core to WebAssembly with `clang` +
   `wasi-libc` (`npm run build:core`, pinned to a fixed upstream commit). `core/glue/turbo_glue.c`
   exposes what Turbo needs: two controllers, single-frame stepping, video/audio buffers, work-RAM
-  access and save states. The built `public/core/turbo-core.wasm` is committed, so you don't need
+  access and save states. The built `docs/core/turbo-core.wasm` is committed, so you don't need
   the toolchain to run Turbo.
-- **Bot** (`public/js/bot.js`): reads positions, states, health, characters and projectiles from
+- **Bot** (`docs/js/bot.js`): reads positions, states, health, characters and projectiles from
   game RAM (map in [docs/RAM.md](docs/RAM.md)) and drives a controller. It commits to plans and
   reacts once to each thing the opponent starts, after a delay set by the difficulty. It handles
   the character select and results screens itself.
-- **Netplay** (`public/js/netplay.js`): rollback with input redundancy over an unreliable data
+- **Netplay** (`docs/js/netplay.js`): rollback with input redundancy over an unreliable data
   channel, prediction, silent re-simulation (up to 10 frames), time sync, periodic RAM checksums
   and host-authoritative resync if the peers ever diverge.
-- **Server** (`server/server.js`): static files, room codes, WebRTC signaling and the relay. It
+- **Matchmaking** (`docs/js/peerlink.js`): a 5-digit room code through the free public PeerJS
+  service, then a reliable WebRTC channel plus an unordered, no-retransmit one for inputs.
+- **Server** (optional, `server/server.js`): static files, room codes, WebRTC signaling and the relay. It
   never receives ROM data and refuses to serve ROM-like files.
-- **Front end** (`public/`): plain ES modules, no build step. All art is original pixel art drawn
-  in code (`public/js/pixel.js`, `public/js/art.js`).
+- **Front end** (`docs/`): plain ES modules, no build step. All art is original pixel art drawn
+  in code (`docs/js/pixel.js`, `docs/js/art.js`).
 
 ## Tests
 
@@ -152,7 +153,9 @@ This is a public beta. Known limits:
   online play rely on that version's memory layout.
 - Profiles are stored per device. Cloud sync is a placeholder.
 - iPhone Safari doesn't allow fullscreen for web pages; use Add to Home Screen.
-- Online play needs both players on the same ROM and a reachable Turbo server.
+- Online play needs both players on the same ROM. A few strict networks (some office, school or
+  mobile networks) block direct connections; if a room never connects, try another network, or run
+  your own Turbo server, which adds a relay.
 
 Found a bug? [Open an issue](../../issues/new/choose). Please never attach ROMs or screenshots of
 copyrighted game graphics to issues.
@@ -160,7 +163,7 @@ copyrighted game graphics to issues.
 ## Legal
 
 - **Turbo's own code** is released under the [MIT licence](LICENSE).
-- **The emulator core** (`public/core/turbo-core.wasm`) is built from Snes9x 2005, which may be
+- **The emulator core** (`docs/core/turbo-core.wasm`) is built from Snes9x 2005, which may be
   used and distributed **for non-commercial purposes only**. Its notice is in
   [core/SNES9X-COPYRIGHT.txt](core/SNES9X-COPYRIGHT.txt) and third-party details are in
   [NOTICE.md](NOTICE.md). Because of this, Turbo as a whole is for **personal, non-commercial use**:
