@@ -116,7 +116,12 @@ if (ROM) {
     ['menu-phone', devices['iPhone 13'], async p => { await load(p); }],
     ['menu-landscape', devices['iPhone 13 landscape'], async p => { await load(p); }],
     ['vs-bot', { viewport: { width: 1280, height: 720 } }, async p => { await load(p); await p.click('[data-mode=bot]'); }],
-    ['online', { viewport: { width: 1280, height: 720 } }, async p => { await load(p); await p.click('[data-mode=online]'); await p.click('#online-host'); await p.waitForSelector('#online-wait:not([hidden])'); }],
+    ['online', { viewport: { width: 1280, height: 720 } }, async p => {
+      // Screenshots run offline: use the local lobby, then show a 5-digit code like the public matchmaking gives.
+      await load(p); await p.evaluate(() => { window.turbo.settings.server = location.origin; });
+      await p.click('[data-mode=online]'); await p.click('#online-host'); await p.waitForSelector('#online-wait:not([hidden])');
+      await p.evaluate(() => { document.querySelector('#online-room-code').textContent = '48213'; });
+    }],
     ['settings-pad', { viewport: { width: 1280, height: 720 } }, async p => { await load(p); await p.click('#btn-settings'); await p.click('#set-tabs [data-tab=pad]'); }],
     ['settings-touch', devices['iPhone 13'], async p => { await load(p); await p.click('#btn-settings'); }],
   ];

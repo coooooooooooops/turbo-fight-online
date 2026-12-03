@@ -41,8 +41,8 @@
 | 🕹️ **Arcade & VS Local** | The original single-player road to the championship, or two players on one device. |
 | 👀 **Exhibition** | Spectate a full bot-versus-bot fight with separate difficulties. |
 | ⭐ **Normal or Turbo** | Pick classic speed or Turbo with 0–4 stars. It applies to every mode; online, the host's choice is used. |
-| 🎮 **Controllers** | Xbox, PlayStation, Switch Pro and most USB/Bluetooth pads, including menu navigation. Arcade or Super NES layouts, full remapping, P1/P2 assignment, rumble on hits. |
-| 📱 **Touch** | Transparent buttons or a retro Super NES pad. Turn a phone or tablet sideways during a match to go fullscreen. Every screen fits on one page, from small phones to big monitors. |
+| 🎮 **Controllers** | Xbox, PlayStation, Switch Pro and most USB/Bluetooth pads, including menu navigation. Arcade or retro console layouts, full remapping, P1/P2 assignment, rumble on hits. |
+| 📱 **Touch** | Clear glass buttons, or the same pad in two retro colourways: North America (purple and grey) or Japan & Europe (green, blue, yellow, red). Turn a phone or tablet sideways during a match to go fullscreen. Every screen fits on one page, from small phones to big monitors. |
 | 🏆 **Profile** | Wins, losses, streaks, records against each bot level and your fighters, all stored on your device. Export any time. |
 
 <p align="center">

@@ -5,6 +5,10 @@
 - VS Online works on the static site with no server to run: rooms use a 5-digit code through the
   free public PeerJS matchmaking service, then connect directly over WebRTC. A custom Turbo
   server (Settings → More) still works and adds a relay.
+- Touch controls: the controller-shaped skin is replaced by two retro colourways of the fight pad,
+  North America (purple and grey) and Japan & Europe (four colours). The controller layout preset is
+  now called "Retro console".
+- Settings keep one size on every tab, switch tabs with a quick fade, and open and close smoothly.
 - The app now lives in `docs/`, so GitHub Pages serves it straight from `main`.
 
 ## 0.9.0-beta.1 · first public beta

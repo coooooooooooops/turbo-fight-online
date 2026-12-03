@@ -23,7 +23,7 @@ export const PAD_PRESETS = {
   // Six buttons like an arcade panel: punches on the top row (left, top, RB), kicks below (bottom, right, RT)
   arcade: { name: 'Arcade', note: 'Punches: left, top, RB. Kicks: bottom, right, RT.', map: { LP: 2, MP: 3, HP: 5, LK: 0, MK: 1, HK: 7, START: 9, SELECT: 8 } },
   // The Super NES game's own layout: Y X L punch, B A R kick
-  snes: { name: 'Super NES', note: 'Like the SNES game: Y X L punch, B A R kick.', map: { LP: 2, MP: 3, HP: 4, LK: 0, MK: 1, HK: 5, START: 9, SELECT: 8 } },
+  snes: { name: 'Retro console', note: 'Like the original game: Y X L punch, B A R kick.', map: { LP: 2, MP: 3, HP: 4, LK: 0, MK: 1, HK: 5, START: 9, SELECT: 8 } },
 };
 export const DEFAULT_PAD = { preset: 'arcade', map: { ...PAD_PRESETS.arcade.map }, swap: false, rumble: true, hideTouch: true };
 

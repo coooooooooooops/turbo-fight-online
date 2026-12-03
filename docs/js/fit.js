@@ -9,7 +9,8 @@ function overflows(el) {
     const panel = el.querySelector('.panel, .window');
     if (!panel) return false;
     if (panel.getBoundingClientRect().height > innerHeight - 8) return true;
-    return [...panel.querySelectorAll('.tab-body:not([hidden]), .fit-body')].some(b => b.scrollHeight > b.clientHeight + 1);
+    // Tabs stacked in one cell (.tab-stack) all count, so one zoom fits every tab and switching never resizes.
+    return [...panel.querySelectorAll('.tab-stack > .tab-body, .tab-body:not([hidden]), .fit-body')].some(b => b.scrollHeight > b.clientHeight + 1);
   }
   if (document.documentElement.scrollHeight > innerHeight + 1 || el.scrollHeight > el.clientHeight + 1) return true;
   // Centred content can spill off the top, where it can't even be scrolled to: check real positions.

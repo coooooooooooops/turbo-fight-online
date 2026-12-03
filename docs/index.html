@@ -262,7 +262,7 @@
 
   <!-- Settings -->
   <div class="overlay" id="settings" hidden>
-    <div class="window panel settings pop">
+    <div class="window panel settings">
       <div class="set-head">
         <div class="set-title"><h2>Settings</h2><button class="primary small" id="set-close">Done</button></div>
         <div class="tabs" role="tablist" id="set-tabs">
@@ -273,6 +273,7 @@
           <button role="tab" data-tab="more">More</button>
         </div>
       </div>
+      <div class="tab-stack">
       <div class="tab-body" data-tab-body="controls">
         <div class="field">
           <span class="label">Touch controls</span>
@@ -281,8 +282,9 @@
         <div class="field">
           <span class="label">Control style</span>
           <div class="style-pick" id="set-style">
-            <button data-v="glass"><span class="sp-prev glass"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Transparent</b><small>See-through buttons, LP to HK</small></button>
-            <button data-v="retro"><span class="sp-prev retro"><i class="cross"></i><i class="x"></i><i class="y"></i><i class="a"></i><i class="b"></i></span><b>Retro</b><small>Super NES pad, Y X B A, L and R</small></button>
+            <button data-v="glass"><span class="sp-prev glass"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Clear<br>Glass</b><small>See-through buttons</small></button>
+            <button data-v="na"><span class="sp-prev na"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Retro<br>North America</b><small>Purple and grey</small></button>
+            <button data-v="jp"><span class="sp-prev jp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Retro<br>Japan &amp; Europe</b><small>Green, blue, yellow, red</small></button>
           </div>
         </div>
         <div class="field two">
@@ -341,6 +343,7 @@
           <p class="hint"><b>Turbo <span id="app-version"></span></b> · public beta. Unofficial fan project, not affiliated with or endorsed by Capcom or Nintendo. Street Fighter is a trademark of Capcom; Super Nintendo is a trademark of Nintendo. Turbo includes no game data.</p>
           <p class="hint">Emulation by Snes9x 2005 (non-commercial licence). Turbo's own code is MIT licensed. Nothing you do here is sent anywhere except online match traffic. <a href="https://github.com/" id="about-link" target="_blank" rel="noopener">Source, licences and legal notes</a></p>
         </div>
+      </div>
       </div>
     </div>
   </div>

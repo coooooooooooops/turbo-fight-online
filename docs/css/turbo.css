@@ -291,14 +291,6 @@ input[type=text], .join input { width: 100%; background: #000030; border: 3px so
 .style-pick b { font: 400 clamp(8px, 2.5vw, 11px) var(--pixel); text-transform: uppercase; max-width: 100%; } .style-pick small { color: var(--muted); font: 400 14px/1.2 var(--text); max-width: 100%; overflow-wrap: anywhere; }
 .sp-prev { position: relative; display: grid; grid-template-columns: repeat(3, 20px); gap: 6px; height: 54px; align-content: center; }
 .sp-prev.glass i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .12); }
-.sp-prev.retro { display: block; width: 96px; height: 50px; }
-.sp-prev.retro::before, .sp-prev.retro::after { content: ""; position: absolute; top: 4px; width: 46px; height: 46px; border-radius: 50%; background: #cfcfd8; }
-.sp-prev.retro::before { left: 0; } .sp-prev.retro::after { right: 0; }
-.sp-prev.retro i { position: absolute; z-index: 1; width: 11px; height: 11px; border-radius: 50%; }
-.sp-prev.retro .cross { left: 12px; top: 17px; width: 22px; height: 22px; border-radius: 0; background: linear-gradient(#333 0 0) center / 8px 100% no-repeat, linear-gradient(#333 0 0) center / 100% 8px no-repeat; }
-.sp-prev.retro .x { left: 66px; top: 9px; background: #c9c4ea; } .sp-prev.retro .y { left: 55px; top: 21px; background: #c9c4ea; }
-.sp-prev.retro .a { left: 77px; top: 21px; background: #5a48b0; } .sp-prev.retro .b { left: 66px; top: 33px; background: #5a48b0; }
-.sp-prev.retro::before, .sp-prev.retro::after { box-shadow: 0 3px 0 #8a8a98; }
 .keys { display: grid; grid-template-columns: minmax(5.5em, 1fr) minmax(0, 100px) minmax(0, 100px); gap: 6px 8px; align-items: center; font-size: 15px; line-height: 1.15; margin-top: 14px; }
 .keys .h { color: var(--gold); font: 400 8px/1.3 var(--pixel); text-transform: uppercase; }
 .keys button { padding: 6px 2px; font-size: 9px; line-height: 1.4; width: 100%; min-height: 36px; text-transform: none; }
@@ -385,7 +377,7 @@ body.idle .game-bar { opacity: 0; transform: translateY(-100%); pointer-events: 
 .touch[data-style=glass] .pill { width: calc(64px * var(--tsize)); height: calc(22px * var(--tsize)); border-radius: 999px !important; font: 400 8px var(--pixel); background: rgba(255, 255, 255, .12) !important; border: 2px solid rgba(255, 255, 255, .4) !important; box-shadow: none !important; opacity: var(--topac); }
 .touch[data-style=glass] .pill span { display: block; font-size: 7px; white-space: nowrap; transform: translateY(calc(19px * var(--tsize))); color: var(--muted); }
 .touch[data-style=glass] .pill.on { background: var(--gold) !important; }
-.touch[data-style=glass] .dpad.ring { position: relative; width: calc(156px * var(--tsize)); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .07);
+.touch .dpad.ring { position: relative; width: calc(156px * var(--tsize)); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .07);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: var(--topac); }
 .dpad .notch { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
 .notch.up { left: 50%; top: 8px; transform: translateX(-50%); border-bottom-color: rgba(255, 255, 255, .5); border-top: 0; }
@@ -402,61 +394,39 @@ body.idle .game-bar { opacity: 0; transform: translateY(-100%); pointer-events: 
 .gb.on { background: rgba(248, 216, 48, .75) !important; color: #000; transform: scale(.92) !important; }
 .glass-grid .gb.on:nth-child(n+4) { transform: translateX(calc(18px * var(--tsize))) scale(.92) !important; }
 
-/* retro style: a Super NES pad. All sizes are in --u, 1/100 of the controller's width. */
-.touch[data-style=retro] { --u: 1cqw; --pad-top: #e6e6ee; --pad-mid: #cfcfd9; --pad-low: #b6b6c3; }
-.snes { position: relative; width: 100%; aspect-ratio: 100 / 60; container-type: inline-size; filter: drop-shadow(0 calc(1.6 * var(--u)) 0 rgba(0, 0, 0, .45)); }
-.snes-bridge, .lobe { background: linear-gradient(180deg, var(--pad-top) 0, var(--pad-mid) calc(22 * var(--u)), var(--pad-low) calc(44 * var(--u))); }
-.snes-bridge { position: absolute; left: calc(20 * var(--u)); width: calc(60 * var(--u)); top: calc(14.5 * var(--u)); height: calc(36 * var(--u)); background-position: 0 calc(-1.5 * var(--u));
-  -webkit-mask: radial-gradient(ellipse calc(16 * var(--u)) calc(10 * var(--u)) at 50% 100%, transparent 98%, #000 100%); mask: radial-gradient(ellipse calc(16 * var(--u)) calc(10 * var(--u)) at 50% 100%, transparent 98%, #000 100%); }
-.grp { position: absolute; top: calc(13 * var(--u)); width: calc(44 * var(--u)); height: calc(44 * var(--u)); }
-.grp-l { left: 0; } .grp-r { right: 0; }
-.lobe { position: absolute; inset: 0; border-radius: 50%; }
-.shoulder { position: absolute; z-index: -1; top: calc(-8 * var(--u)); width: calc(27 * var(--u)); height: calc(15 * var(--u)); border-radius: calc(9 * var(--u)) calc(9 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)) !important;
-  background: linear-gradient(180deg, #d8d8e2, #a4a4b2) !important; border: 0 !important; box-shadow: inset 0 calc(.8 * var(--u)) 0 rgba(255, 255, 255, .7) !important;
-  display: flex; align-items: flex-start; justify-content: center; gap: calc(1.5 * var(--u)); padding-top: calc(2 * var(--u)) !important; color: #5c5c6c; }
-.shoulder span { font: 400 calc(3.6 * var(--u)) var(--pixel); }
-.shoulder small { font: 400 calc(2.3 * var(--u)) var(--pixel); opacity: .75; padding-top: calc(.8 * var(--u)); }
-.sh-l { left: calc(2 * var(--u)); transform: rotate(-9deg); } .sh-r { right: calc(2 * var(--u)); transform: rotate(9deg); }
-.sh-l.on { transform: rotate(-9deg) translateY(calc(1.4 * var(--u))); } .sh-r.on { transform: rotate(9deg) translateY(calc(1.4 * var(--u))); }
-.shoulder.on { background: linear-gradient(180deg, #b8b8c4, #8c8c9a) !important; }
-.dpad-zone { position: absolute; left: calc(4 * var(--u)); top: calc(4 * var(--u)); width: calc(36 * var(--u)); height: calc(36 * var(--u)); display: grid; place-items: center; }
-.dpad-well { position: absolute; inset: calc(2 * var(--u)); border-radius: 50%; background: radial-gradient(circle, #aeaebb 0 58%, #c2c2cd 72%); box-shadow: inset 0 calc(.8 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, .3); }
-.dpad.cross { position: relative; width: calc(28 * var(--u)); aspect-ratio: 1; }
-.cross .arm { position: absolute; background: linear-gradient(180deg, #4a4a54, #2a2a32); box-shadow: inset 0 calc(.5 * var(--u)) 0 rgba(255, 255, 255, .14), 0 calc(.8 * var(--u)) 0 #141418; }
-.cross .arm.up, .cross .arm.down { left: 33.5%; width: 33%; height: 37%; }
-.cross .arm.up { top: 0; border-radius: calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0 0; } .cross .arm.down { bottom: 0; border-radius: 0 0 calc(1.4 * var(--u)) calc(1.4 * var(--u)); }
-.cross .arm.left, .cross .arm.right { top: 33.5%; height: 33%; width: 37%; }
-.cross .arm.left { left: 0; border-radius: calc(1.4 * var(--u)) 0 0 calc(1.4 * var(--u)); } .cross .arm.right { right: 0; border-radius: 0 calc(1.4 * var(--u)) calc(1.4 * var(--u)) 0; }
-.cross .hub { position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; background: #34343c; }
-.cross .hub::after { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #222228, #3c3c46); }
-.cross .arm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: calc(1.3 * var(--u)) solid transparent; translate: -50% -50%; }
-.cross .up::after { border-bottom-color: #64646f; border-top: 0; } .cross .down::after { border-top-color: #64646f; border-bottom: 0; }
-.cross .left::after { border-right-color: #64646f; border-left: 0; } .cross .right::after { border-left-color: #64646f; border-right: 0; }
-.dpad.cross.d-up .arm.up, .dpad.cross.d-down .arm.down, .dpad.cross.d-left .arm.left, .dpad.cross.d-right .arm.right { background: #18181d; box-shadow: inset 0 calc(.6 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, .7); }
-.dpad.cross.d-up { transform: perspective(calc(80 * var(--u))) rotateX(9deg); } .dpad.cross.d-down { transform: perspective(calc(80 * var(--u))) rotateX(-9deg); }
-.dpad.cross.d-left { transform: perspective(calc(80 * var(--u))) rotateY(-9deg); } .dpad.cross.d-right { transform: perspective(calc(80 * var(--u))) rotateY(9deg); }
-.face-zone { position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
-.groove { position: absolute; width: calc(31 * var(--u)); height: calc(15 * var(--u)); border-radius: 999px; background: #a9a9b6; box-shadow: inset 0 calc(.8 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .3); transform: translate(-50%, -50%) rotate(45deg); }
-.g-xa { left: calc(25.25 * var(--u)); top: calc(12.75 * var(--u)); } .g-yb { left: calc(12.75 * var(--u)); top: calc(25.25 * var(--u)); }
-.face { position: absolute; width: calc(13 * var(--u)); height: calc(13 * var(--u)); border: 0 !important; display: grid; place-items: center; font: 400 calc(3.6 * var(--u)) var(--pixel) !important; }
-.fx { left: calc(12.5 * var(--u)); top: 0; } .fy { left: 0; top: calc(12.5 * var(--u)); } .fa { left: calc(25 * var(--u)); top: calc(12.5 * var(--u)); } .fb { left: calc(12.5 * var(--u)); top: calc(25 * var(--u)); }
-.fx, .fy { background: radial-gradient(circle at 50% 62%, #b6b0dc, #d4d0ee 72%) !important; color: #4a3f98; box-shadow: inset 0 calc(.8 * var(--u)) calc(.8 * var(--u)) rgba(0, 0, 0, .22), 0 calc(.6 * var(--u)) 0 #8e88bc !important; }
-.fa, .fb { background: radial-gradient(circle at 40% 30%, #7666d6, #4a3aa2 66%) !important; color: #e4e0ff; box-shadow: inset 0 calc(.6 * var(--u)) 0 rgba(255, 255, 255, .28), 0 calc(1 * var(--u)) 0 #2a2070 !important; }
-.face.on { transform: translateY(calc(.8 * var(--u))) scale(.94); filter: brightness(1.2); box-shadow: inset 0 calc(.8 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, .4) !important; }
-.flab { position: absolute; font: 400 calc(2.1 * var(--u)) var(--pixel); color: #6c6c7c; white-space: nowrap; }
-.lx { left: calc(26.5 * var(--u)); top: calc(1 * var(--u)); } .ly { left: calc(.5 * var(--u)); top: calc(26.5 * var(--u)); }
-.la { left: calc(31.5 * var(--u)); top: calc(9 * var(--u)); } .lb { left: calc(26.5 * var(--u)); top: calc(35 * var(--u)); }
-.bridge-ui { position: absolute; z-index: 2; left: calc(39 * var(--u)); width: calc(22 * var(--u)); top: calc(17 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: calc(1.5 * var(--u)); }
-.brand { font: 400 calc(2.4 * var(--u)) var(--pixel); white-space: nowrap; color: #7c7c8e; letter-spacing: .12em; }
-.brand::before, .brand::after { content: ""; display: inline-block; width: calc(1.4 * var(--u)); height: calc(1.4 * var(--u)); margin: 0 calc(.8 * var(--u)); vertical-align: middle; border-radius: 50%; }
-.brand::before { background: radial-gradient(circle, #e02818 0 30%, #f8d830 30% 55%, transparent 55%); } .brand::after { background: radial-gradient(circle, #3870f8 0 30%, #48c838 30% 55%, transparent 55%); }
-.touch[data-style=retro] .pills { gap: calc(1.5 * var(--u)); margin-top: calc(1.5 * var(--u)); }
-.touch[data-style=retro] .pill { position: relative; width: calc(9.2 * var(--u)); height: calc(9 * var(--u)); border-radius: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-.touch[data-style=retro] .pill::before { content: ""; position: absolute; left: calc(.5 * var(--u)); right: calc(.5 * var(--u)); top: calc(2.4 * var(--u)); height: calc(3.2 * var(--u)); border-radius: 999px; background: linear-gradient(180deg, #5c5c68, #383842); box-shadow: 0 calc(.5 * var(--u)) 0 #1c1c22; transform: rotate(-25deg); }
-.touch[data-style=retro] .pill.on::before { background: #222228; box-shadow: none; translate: 0 calc(.5 * var(--u)); }
-.touch[data-style=retro] .pill span { position: absolute; left: 50%; bottom: calc(-1 * var(--u)); translate: -50% 0; font: 400 calc(1.5 * var(--u)) var(--pixel); color: #6c6c7c; width: max-content; }
-.touch[data-style=retro] .mini-menu { width: calc(6.5 * var(--u)); height: calc(6.5 * var(--u)); margin-top: calc(2.5 * var(--u)); gap: calc(.6 * var(--u)); color: #6c6c7c; background: rgba(0, 0, 0, .07) !important; border: calc(.4 * var(--u)) solid rgba(0, 0, 0, .14) !important; }
-.touch[data-style=retro] .mini-menu i { width: calc(3 * var(--u)); height: calc(.6 * var(--u)); }
+/* retro styles: the same fight pad, recoloured like the two classic console colourways.
+   Colours follow the game's own buttons: LP/MP on Y/X, LK/MK on B/A, HP/HK on the shoulders. */
+.touch[data-style=na], .touch[data-style=jp] { --ring: rgba(206, 206, 216, .9); --ring-edge: #8a8a98; --arrow: #4a4a56; --sh: #c2c2ce; --sh-ink: #1c1c28; }
+.touch[data-style=na] { --lp: #cdc8ec; --mp: #cdc8ec; --lk: #5a48b0; --mk: #5a48b0; --lp-ink: #3a2f88; --mp-ink: #3a2f88; --lk-ink: #fff; --mk-ink: #fff; }
+.touch[data-style=jp] { --lp: #2fa84f; --mp: #3870f8; --lk: #f8c818; --mk: #e02818; --lp-ink: #fff; --mp-ink: #fff; --lk-ink: #2a2000; --mk-ink: #fff; --ring: rgba(214, 214, 222, .9); }
+.touch[data-style=na] .gb, .touch[data-style=jp] .gb { backdrop-filter: none; -webkit-backdrop-filter: none; border: 3px solid rgba(0, 0, 0, .55) !important;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .2), 0 3px 0 rgba(0, 0, 0, .45) !important; }
+.touch[data-style=na] .gb[data-act=LP], .touch[data-style=jp] .gb[data-act=LP] { background: var(--lp) !important; color: var(--lp-ink); }
+.touch[data-style=na] .gb[data-act=MP], .touch[data-style=jp] .gb[data-act=MP] { background: var(--mp) !important; color: var(--mp-ink); }
+.touch[data-style=na] .gb[data-act=LK], .touch[data-style=jp] .gb[data-act=LK] { background: var(--lk) !important; color: var(--lk-ink); }
+.touch[data-style=na] .gb[data-act=MK], .touch[data-style=jp] .gb[data-act=MK] { background: var(--mk) !important; color: var(--mk-ink); }
+.touch[data-style=na] .gb[data-act=HP], .touch[data-style=na] .gb[data-act=HK],
+.touch[data-style=jp] .gb[data-act=HP], .touch[data-style=jp] .gb[data-act=HK] { background: var(--sh) !important; color: var(--sh-ink); }
+.touch[data-style=na] .gb.on, .touch[data-style=jp] .gb.on { filter: brightness(.82); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .4) !important; }
+.touch[data-style=na] .dpad.ring, .touch[data-style=jp] .dpad.ring { background: var(--ring); border: 3px solid rgba(0, 0, 0, .5); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.touch[data-style=na] .notch.up, .touch[data-style=jp] .notch.up { border-bottom-color: var(--arrow); } .touch[data-style=na] .notch.down, .touch[data-style=jp] .notch.down { border-top-color: var(--arrow); }
+.touch[data-style=na] .notch.left, .touch[data-style=jp] .notch.left { border-right-color: var(--arrow); } .touch[data-style=na] .notch.right, .touch[data-style=jp] .notch.right { border-left-color: var(--arrow); }
+.touch[data-style=na] .dpad .thumb, .touch[data-style=jp] .dpad .thumb { background: linear-gradient(180deg, #55555f, #33333b); border-color: rgba(0, 0, 0, .6); }
+.touch[data-style=na] .dpad.d-up .notch.up, .touch[data-style=jp] .dpad.d-up .notch.up { border-bottom-color: var(--gold); }
+.touch[data-style=na] .dpad.d-down .notch.down, .touch[data-style=jp] .dpad.d-down .notch.down { border-top-color: var(--gold); }
+.touch[data-style=na] .dpad.d-left .notch.left, .touch[data-style=jp] .dpad.d-left .notch.left { border-right-color: var(--gold); }
+.touch[data-style=na] .dpad.d-right .notch.right, .touch[data-style=jp] .dpad.d-right .notch.right { border-left-color: var(--gold); }
+.touch[data-style=na] .pill, .touch[data-style=jp] .pill { width: calc(64px * var(--tsize)); height: calc(20px * var(--tsize)); border-radius: 999px !important; background: linear-gradient(180deg, #5c5c68, #383842) !important;
+  border: 2px solid rgba(0, 0, 0, .6) !important; box-shadow: 0 2px 0 rgba(0, 0, 0, .45) !important; }
+.touch[data-style=na] .pill span, .touch[data-style=jp] .pill span { display: block; font: 400 7px var(--pixel); white-space: nowrap; transform: translateY(calc(18px * var(--tsize))); color: var(--muted); }
+.touch[data-style=na] .pill.on, .touch[data-style=jp] .pill.on { background: #222228 !important; }
+
+/* style previews in Settings */
+.sp-prev.na i, .sp-prev.jp i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .55); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35); }
+.sp-prev.na i:nth-child(-n+2) { background: #cdc8ec; } .sp-prev.na i:nth-child(4), .sp-prev.na i:nth-child(5) { background: #5a48b0; }
+.sp-prev.jp i:nth-child(1) { background: #2fa84f; } .sp-prev.jp i:nth-child(2) { background: #3870f8; }
+.sp-prev.jp i:nth-child(4) { background: #f8c818; } .sp-prev.jp i:nth-child(5) { background: #e02818; }
+.sp-prev.na i:nth-child(3n), .sp-prev.jp i:nth-child(3n) { background: #b4b4c2; }
 
 /* portrait: picture on top, controller deck below */
 @media (orientation: portrait) {
@@ -468,8 +438,6 @@ body.idle .game-bar { opacity: 0; transform: translateY(-100%); pointer-events: 
   body.touch-on .pad-mid { grid-column: 1 / -1; grid-row: 1; flex-direction: row; justify-content: center; gap: 18px; padding: 6px 0 calc(24px * var(--tsize)); }
   body.touch-on .pad-left { grid-column: 1; grid-row: 2; }
   body.touch-on .pad-right { grid-column: 2; grid-row: 2; }
-  body.touch-on .touch[data-style=retro] { display: flex; align-items: center; justify-content: center; container-type: size; padding: 8px 6px max(10px, env(safe-area-inset-bottom)); }
-  .touch[data-style=retro] .snes { width: min(calc(100cqw - 12px), calc(min((100cqh - 12px) * 1.62, 680px) * var(--tsize-base, 1))); }
 }
 /* landscape: picture centred, controls float at the sides */
 @media (orientation: landscape) {
@@ -479,19 +447,6 @@ body.idle .game-bar { opacity: 0; transform: translateY(-100%); pointer-events: 
   body.touch-on .pad-left { justify-content: flex-start; padding-left: 2vw; }
   body.touch-on .pad-right { justify-content: flex-end; padding-right: 2vw; }
   body.touch-on .pad-mid { align-self: end; padding-bottom: 2vh; }
-  body.touch-on .touch[data-style=retro] { display: block; padding: 0; }
-  .touch[data-style=retro] { --u: calc(min(.76vh, .36vw) * var(--tsize-base, 1)); }
-  .touch[data-style=retro] .lobe { box-shadow: inset 0 calc(.8 * var(--u)) 0 rgba(255, 255, 255, .7), inset 0 calc(-1 * var(--u)) 0 rgba(0, 0, 0, .12); }
-  .touch[data-style=retro] .snes { position: absolute; inset: 0; width: auto; aspect-ratio: auto; container-type: normal; pointer-events: none; filter: none; }
-  .touch[data-style=retro] .snes-bridge, .touch[data-style=retro] .brand { display: none; }
-  .touch[data-style=retro] .grp { top: auto; bottom: calc(4vh + max(0px, env(safe-area-inset-bottom))); pointer-events: auto; opacity: calc(.45 + var(--topac) * .55); filter: drop-shadow(0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, .4)); }
-  .touch[data-style=retro] .grp-l { left: calc(max(10px, env(safe-area-inset-left)) + 1.5vw); }
-  .touch[data-style=retro] .grp-r { right: calc(max(10px, env(safe-area-inset-right)) + 1.5vw); }
-  .touch[data-style=retro] .shoulder { z-index: 0; top: calc(-11 * var(--u)); }
-  .touch[data-style=retro] .lobe, .touch[data-style=retro] .dpad-zone, .touch[data-style=retro] .face-zone { z-index: 1; }
-  .touch[data-style=retro] .bridge-ui { pointer-events: auto; left: 50%; translate: -50% 0; width: auto; top: auto; bottom: calc(max(4px, env(safe-area-inset-bottom)) + 1vh); flex-direction: row; gap: calc(3 * var(--u)); align-items: center;
-    padding: calc(1 * var(--u)) calc(4 * var(--u)) calc(2.6 * var(--u)); border-radius: 999px; background: rgba(206, 206, 216, calc(.3 + var(--topac) * .5)); }
-  .touch[data-style=retro] .mini-menu { margin-top: 0; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   body.touch-on .touch { --tscale: .74; }
@@ -730,7 +685,7 @@ body { overflow-x: clip; }
 }
 @media (max-height: 760px) {
   .tab-body .hint { font-size: 13px; line-height: 1.3; margin-top: 4px; }
-  .sp-prev { height: 40px; } .sp-prev.retro { transform: scale(.8); }
+  .sp-prev { height: 40px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .overlay { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
@@ -784,3 +739,35 @@ body { overflow-x: clip; }
 @media (max-height: 420px) { .legal-line { margin-top: 6px; font-size: 12px; } }
 @media (max-height: 600px) { .title-band .kicker { display: none; } .legal-line { margin-top: 8px; font-size: 12px; } }
 @media (max-height: 600px) { #screen-rom { padding-block: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom)); } }
+
+
+/* --- settings: steady size and smooth tab changes.
+   Every tab sits in the same grid cell, so the window is always as tall as the tallest tab and
+   never jumps when you switch. The tab you leave fades out while the new one slides in. */
+.settings { width: min(640px, 100%); }
+.tab-stack { display: grid; flex: 1; min-height: 0; overflow: hidden; }
+.tab-stack > .tab-body { grid-area: 1 / 1; min-height: 0; transition: opacity .18s ease, transform .22s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.tab-stack > .tab-body[hidden] { display: block !important; visibility: hidden; opacity: 0; transform: translateY(6px); pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease, visibility 0s .12s; }
+.tab-stack > .tab-body:not([data-tab-body=keys])[hidden] { overflow: hidden; }
+.tabs button { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
+.style-pick button, .seg button, .pm-btn, .keys button { transition: background-color .15s ease, box-shadow .15s ease, color .15s ease, transform .1s ease; }
+.style-pick button:active, .seg button:active { transform: scale(.97); }
+/* open and close */
+#settings:not([hidden]) { animation: setFade .18s ease both; }
+#settings:not([hidden]) > .settings { animation: setIn .22s cubic-bezier(.2, .8, .2, 1) both; }
+#settings.closing { animation: setFade .14s ease reverse both; }
+#settings.closing > .settings { animation: setIn .14s ease reverse both; }
+@keyframes setFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes setIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab-stack > .tab-body, .tab-stack > .tab-body[hidden], #settings:not([hidden]), #settings:not([hidden]) > .settings, #settings.closing, #settings.closing > .settings { transition: none; animation: none; }
+}
+/* three control styles side by side */
+.style-pick { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+.style-pick b { line-height: 1.5; }
+.sp-prev { transform: scale(.9); }
+@media (max-width: 400px) { .sp-prev { transform: scale(.72); margin: -6px 0; } .style-pick small { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .sp-prev { transform: scale(.7); margin: -6px 0; } }
+/* retro colours stay readable at low opacity settings */
+.touch[data-style=na] .glass-grid, .touch[data-style=jp] .glass-grid, .touch[data-style=na] .dpad.ring, .touch[data-style=jp] .dpad.ring { opacity: calc(.5 + var(--topac) * .5); }

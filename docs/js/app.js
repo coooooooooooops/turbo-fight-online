@@ -41,6 +41,8 @@ const settings = (() => {
   try { saved = JSON.parse(localStorage.getItem('turbo.settings') || '{}'); } catch {}
   if (typeof saved.touch === 'boolean') saved.touch = saved.touch ? 'on' : 'off';
   if (typeof saved.aspect === 'boolean') saved.aspect = saved.aspect ? 'tv' : 'pixel';
+  if (saved.tstyle === 'retro') saved.tstyle = 'na';   // the old controller-shaped skin became the North America colours
+  if (saved.tstyle && !['glass', 'na', 'jp'].includes(saved.tstyle)) saved.tstyle = 'glass';
   const pad = { ...defaults.pad, ...(saved.pad || {}) };
   pad.map = { ...defaults.pad.map, ...((saved.pad && saved.pad.map) || {}) };
   return { ...defaults, ...saved, pad };
@@ -328,7 +330,7 @@ function setupMenu() {
   $('#p-settings').onclick = openSettings;
   addEventListener('keydown', e => {
     if (e.code !== 'Escape') return;
-    if (!$('#settings').hidden) { e.preventDefault(); $('#settings').hidden = true; return; }
+    if (!$('#settings').hidden) { e.preventDefault(); closeSettings(); return; }
     if (game) { e.preventDefault(); togglePause(); }
   });
   updateControlsHint();
@@ -443,7 +445,15 @@ function setupProfile() {
 }
 
 // ---------------------------------------------------------------- settings UI
+function closeSettings() {
+  const o = $('#settings');
+  if (o.hidden || o.classList.contains('closing')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { o.hidden = true; return; }
+  o.classList.add('closing');
+  setTimeout(() => { o.classList.remove('closing'); o.hidden = true; }, 140);
+}
 function openSettings() {
+  $('#settings').classList.remove('closing');
   buildSeg($('#set-touch'), [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], settings.touch, v => { settings.touch = v; saveSettings(); applyView(); });
   buildSeg($('#set-aspect'), [['tv', '4:3 TV'], ['pixel', 'Square pixels']], settings.aspect, v => { settings.aspect = v; saveSettings(); applyView(); });
   for (const b of $$('#set-style button')) { b.classList.toggle('on', b.dataset.v === settings.tstyle); b.onclick = () => { settings.tstyle = b.dataset.v; saveSettings(); applyView(); for (const x of $$('#set-style button')) x.classList.toggle('on', x === b); }; }
@@ -541,9 +551,9 @@ function setupSettings() {
   }
   $('#set-server').onchange = e => { settings.server = e.target.value.trim(); saveSettings(); };
   $('#set-forget').onclick = async e => { await forgetRom(); e.currentTarget.textContent = 'Forgotten'; };
-  $('#set-change-rom').onclick = () => { $('#settings').hidden = true; if (game) quitGame(); $('#cart-art').classList.remove('insert'); $('#rom-input').value = ''; show('screen-rom'); };
+  $('#set-change-rom').onclick = () => { closeSettings(); if (game) quitGame(); $('#cart-art').classList.remove('insert'); $('#rom-input').value = ''; show('screen-rom'); };
   $('#set-reset-keys').onclick = () => { settings.keys = structuredClone(DEFAULT_KEYS); input.keys = settings.keys; saveSettings(); renderKeys(); updateControlsHint(); };
-  $('#set-close').onclick = () => { $('#settings').hidden = true; };
+  $('#set-close').onclick = () => { closeSettings(); };
   $('#set-autofull').onchange = e => { settings.autoFull = e.target.checked; saveSettings(); };
   $('#set-rumble').onchange = e => { settings.pad.rumble = e.target.checked; saveSettings(); if (e.target.checked) input.rumble(0, 0.6, 160, true); };
   $('#set-pad-hide').onchange = e => { settings.pad.hideTouch = e.target.checked; saveSettings(); applyView(); };
@@ -684,7 +694,7 @@ async function main() {
     onActivity: () => { if (!padActive) { padActive = true; applyView(); updateControlsHint(); } },
     onMenu: () => togglePause(),
     onBack: () => {
-      if (!$('#settings').hidden) { $('#settings').hidden = true; return; }
+      if (!$('#settings').hidden) { closeSettings(); return; }
       if (game && !$('#pause').hidden) { togglePause(false); return; }
       const back = document.querySelector('.screen:not([hidden]) [data-back], .screen:not([hidden]) #online-back');
       if (back) back.click();

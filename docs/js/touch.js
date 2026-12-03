@@ -1,40 +1,11 @@
-// On-screen controls. Two looks: 'glass' (transparent, SF labels) and 'retro' (SNES pad).
+// On-screen controls: one fight-pad layout, three colour schemes.
+//   'glass' see-through, 'na' retro purple and grey (North America), 'jp' retro four-colour (Japan & Europe).
 // Fingers can slide between buttons; landing between two buttons presses both.
 import { BTN, SF } from './core.js';
 
 const MASK = { UP: BTN.UP, DOWN: BTN.DOWN, LEFT: BTN.LEFT, RIGHT: BTN.RIGHT, LP: SF.LP, MP: SF.MP, HP: SF.HP, LK: SF.LK, MK: SF.MK, HK: SF.HK, START: BTN.START, SELECT: BTN.SELECT };
 
-// SNES letters for the SF actions (the game's default layout)
-const RETRO = { LP: 'Y', MP: 'X', HP: 'L', LK: 'B', MK: 'A', HK: 'R' };
-
-function template(style) {
-  if (style === 'retro') return `
-    <div class="snes">
-      <i class="snes-bridge"></i>
-      <div class="grp grp-l">
-        <button class="shoulder sh-l" data-act="HP"><span>L</span><small>HP</small></button>
-        <i class="lobe"></i>
-        <div class="dpad-zone"><i class="dpad-well"></i><div class="dpad cross" data-dpad>
-          <i class="arm up"></i><i class="arm down"></i><i class="arm left"></i><i class="arm right"></i><i class="hub"></i>
-        </div></div>
-      </div>
-      <div class="bridge-ui">
-        <span class="brand">TURBO</span>
-        <div class="pills"><button class="pill" data-act="SELECT"><span>SELECT</span></button><button class="pill" data-act="START"><span>START</span></button></div>
-        <button class="mini-menu" data-menu aria-label="Menu"><i></i><i></i><i></i></button>
-      </div>
-      <div class="grp grp-r">
-        <button class="shoulder sh-r" data-act="HK"><span>R</span><small>HK</small></button>
-        <i class="lobe"></i>
-        <div class="face-zone">
-          <i class="groove g-xa"></i><i class="groove g-yb"></i>
-          <button class="face fx" data-act="MP"><span>X</span></button><b class="flab lx">MP</b>
-          <button class="face fy" data-act="LP"><span>Y</span></button><b class="flab ly">LP</b>
-          <button class="face fa" data-act="MK"><span>A</span></button><b class="flab la">MK</b>
-          <button class="face fb" data-act="LK"><span>B</span></button><b class="flab lb">LK</b>
-        </div>
-      </div>
-    </div>`;
+function template() {
   return `
     <div class="pad-half pad-left">
       <div class="dpad ring" data-dpad><i class="notch up"></i><i class="notch down"></i><i class="notch left"></i><i class="notch right"></i><i class="thumb"></i></div>
@@ -66,7 +37,7 @@ export class TouchPad {
   setStyle(style) {
     this.style = style;
     this.root.dataset.style = style;
-    this.root.innerHTML = template(style);
+    this.root.innerHTML = template();
     this.dpad = this.root.querySelector('[data-dpad]');
     this.buttons = [...this.root.querySelectorAll('[data-act]')];
     this.root.querySelector('[data-menu]').addEventListener('click', () => this.onMenu && this.onMenu());
@@ -143,4 +114,3 @@ export class TouchPad {
   }
   release() { this.pointers.clear(); this.sync(); }
 }
-export { RETRO };
