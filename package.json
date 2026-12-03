@@ -1,5 +1,5 @@
 {
-  "name": "turbo",
+  "name": "turbo-fight-online",
   "version": "0.9.0-beta.1",
   "private": true,
   "type": "module",
@@ -15,5 +15,10 @@
   },
   "dependencies": {
     "ws": "^8.23.1"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/coooooooooooops/turbo-fight-online.git"
+  },
+  "homepage": "https://coooooooooooops.github.io/turbo-fight-online/"
 }

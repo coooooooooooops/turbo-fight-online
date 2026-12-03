@@ -8,6 +8,10 @@
 </p>
 
 <p align="center">
+  <a href="https://coooooooooooops.github.io/turbo-fight-online/"><img alt="Play in your browser" src="https://img.shields.io/badge/%E2%96%B6%20play-in%20your%20browser-f88818?style=for-the-badge&labelColor=101060"></a>
+</p>
+
+<p align="center">
   <img alt="Public beta" src="https://img.shields.io/badge/status-public%20beta-f8d830?style=flat-square&labelColor=101060">
   <img alt="Version" src="https://img.shields.io/badge/version-0.9.0--beta.1-e02818?style=flat-square&labelColor=101060">
   <img alt="Licence" src="https://img.shields.io/badge/licence-MIT%20%2B%20non--commercial%20core-3870f8?style=flat-square&labelColor=101060">
@@ -18,6 +22,10 @@
 > Turbo is an **unofficial fan project**. It is not affiliated with, endorsed by or sponsored by
 > Capcom or Nintendo, and it contains **no game data**. You need a dump of a *Street Fighter II
 > Turbo* cartridge that you own. Please don't ask for ROMs or post links to them. See [LEGAL.md](LEGAL.md).
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Turbo's menus in action" width="80%">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/menu.png" alt="Main menu" width="72%">
@@ -48,7 +56,7 @@
 
 ## Play
 
-1. Get Turbo running (below) and open it in a browser.
+1. Open the [live site](https://coooooooooooops.github.io/turbo-fight-online/), or run Turbo yourself (below).
 2. Choose or drop your `.smc` / `.sfc` / `.zip` of *Street Fighter II Turbo (USA)*. The file is read
    on your device and is **never uploaded**. You can let the browser remember it.
 3. Pick a mode.
@@ -61,6 +69,14 @@ P2 `I J K L`, `R T Y`, `F G H`, `Backspace`. `Esc` opens the menu.<br>
 ## Run it yourself
 
 You need [Node.js](https://nodejs.org/) 18 or newer.
+
+```bash
+git clone https://github.com/coooooooooooops/turbo-fight-online.git
+```
+
+```bash
+cd turbo-fight-online
+```
 
 ```bash
 npm install
